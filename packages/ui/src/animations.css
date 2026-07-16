@@ -1,0 +1,27 @@
+/* Shared keyframes referenced by @rafflex/ui components. Import once per app. */
+@keyframes rx-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes rx-sheet-up {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes rx-toast-in {
+  from { transform: translateY(-8px) scale(0.97); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+@keyframes rx-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

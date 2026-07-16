@@ -1,0 +1,243 @@
+'use client';
+import { useState } from 'react';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, getApiErrorText, qk, type GameSession } from '@rafflex/api-client';
+import { getGameDef } from '@rafflex/games-catalog';
+import type { GameOutcome } from '@rafflex/game-sdk';
+import { Badge, Button, Card, CoinAmount, EmptyState, Sheet, Skeleton, Tabs, cx, toast } from '@rafflex/ui';
+import { useAuthStore } from '@/lib/auth-store';
+
+export default function GameDetailPage() {
+  const { gameId } = useParams<{ gameId: string }>();
+  const router = useRouter();
+  const qc = useQueryClient();
+  const authStatus = useAuthStore((s) => s.status);
+
+  const def = getGameDef(gameId);
+  const game = useQuery({ queryKey: qk.game(gameId), queryFn: () => api.games.get(gameId), enabled: !!def });
+  const wallet = useQuery({ queryKey: qk.wallet, queryFn: api.wallet.get, enabled: authStatus === 'authed' });
+
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [session, setSession] = useState<GameSession | null>(null);
+  const [tab, setTab] = useState('play');
+
+  const invalidateMoney = () => {
+    qc.invalidateQueries({ queryKey: qk.wallet });
+    qc.invalidateQueries({ queryKey: qk.ledger });
+    qc.invalidateQueries({ queryKey: qk.winners });
+    qc.invalidateQueries({ queryKey: qk.notifications });
+    qc.invalidateQueries({ queryKey: qk.game(gameId) });
+  };
+
+  const enter = useMutation({
+    mutationFn: (input?: Record<string, unknown>) => api.games.enter(gameId, input),
+    onSuccess: (s) => {
+      setConfirmOpen(false);
+      setSetupOpen(false);
+      setSession(s);
+      invalidateMoney();
+    },
+    onError: (err) => {
+      toast('Could not start game', { body: getApiErrorText(err), tone: 'danger' });
+    },
+  });
+
+  const settle = useMutation({
+    mutationFn: (sessionId: string) => api.games.settle(sessionId),
+    onSuccess: (s) => {
+      invalidateMoney();
+      const o = s.outcome;
+      if (o && o.prizeCoins > 0) toast(`+${o.prizeCoins} coins`, { body: o.label, tone: 'success' });
+    },
+  });
+
+  if (!def) {
+    return <EmptyState icon="🕳️" title="Game not found" body="This game is not registered on the platform." action={<Link href="/games"><Button variant="secondary">Back to games</Button></Link>} />;
+  }
+
+  const handleSettled = (o: GameOutcome) => {
+    if (session) settle.mutate(session.id);
+    void o;
+  };
+
+  const submitScore =
+    def.meta.kind === 'skill' && session
+      ? async (score: number) => {
+          const row = await api.games.submitScore(session.id, score);
+          qc.invalidateQueries({ queryKey: qk.leaderboard(gameId) });
+          return row;
+        }
+      : undefined;
+
+  const handleExit = () => {
+    setSession(null);
+    invalidateMoney();
+  };
+
+  const insufficient = wallet.data !== undefined && wallet.data.balance < def.meta.entryCost;
+
+  /* -------- setup phase (e.g. lotto pick slip) before the entry is debited -------- */
+  if (setupOpen && !session && def.Setup) {
+    const Setup = def.Setup;
+    return (
+      <div>
+        <button onClick={() => setSetupOpen(false)} className="text-sm text-[var(--rx-text-dim)] mb-2 min-h-[var(--rx-touch)] inline-flex items-center">
+          ← Back to {def.meta.name}
+        </button>
+        <Setup onSubmit={(input) => enter.mutate(input)} submitting={enter.isPending} onExit={() => setSetupOpen(false)} />
+      </div>
+    );
+  }
+
+  /* -------- playing: full-bleed plugin surface -------- */
+  if (session) {
+    const Play = def.Play;
+    return (
+      <div>
+        <button onClick={handleExit} className="text-sm text-[var(--rx-text-dim)] mb-2 min-h-[var(--rx-touch)] inline-flex items-center">
+          ← Exit game
+        </button>
+        <Play session={session} outcome={session.outcome!} onSettled={handleSettled} submitScore={submitScore} onExit={handleExit} />
+      </div>
+    );
+  }
+
+  /* -------- detail -------- */
+  return (
+    <div className="flex flex-col gap-4">
+      <Link href="/games" className="text-sm text-[var(--rx-text-dim)] min-h-[var(--rx-touch)] inline-flex items-center">
+        ← All games
+      </Link>
+
+      <div
+        className="flex items-center justify-center h-40 rounded-[var(--rx-radius-lg)] text-7xl"
+        style={{ background: `color-mix(in srgb, ${def.meta.themeColor} 16%, var(--rx-surface))` }}
+        aria-hidden
+      >
+        {def.meta.glyph}
+      </div>
+
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold" style={{ fontFamily: 'var(--rx-font-display)' }}>
+            {def.meta.name}
+          </h1>
+          <p className="text-sm text-[var(--rx-text-dim)]">{def.meta.tagline}</p>
+        </div>
+        <Badge tone={def.meta.kind === 'skill' ? 'violet' : 'cyan'}>{def.meta.kind}</Badge>
+      </div>
+
+      {game.data && (
+        <p className="text-xs text-[var(--rx-text-faint)]">{game.data.playsToday.toLocaleString()} plays today · status: {game.data.status}</p>
+      )}
+
+      {def.meta.kind === 'skill' && (
+        <Tabs items={[{ value: 'play', label: 'Play' }, { value: 'leaderboard', label: 'Leaderboard' }]} value={tab} onChange={setTab} />
+      )}
+
+      {tab === 'leaderboard' && def.meta.kind === 'skill' ? (
+        <Leaderboard gameId={gameId} />
+      ) : (
+        <>
+          <Card className="p-4">
+            <p className="text-xs uppercase tracking-wide text-[var(--rx-text-faint)] font-semibold mb-2">How it works</p>
+            <ul className="flex flex-col gap-1.5">
+              {def.rules.map((r, i) => (
+                <li key={i} className="text-sm text-[var(--rx-text-dim)] flex gap-2">
+                  <span className="text-[var(--rx-gold)]">•</span>
+                  {r}
+                </li>
+              ))}
+            </ul>
+          </Card>
+
+          {authStatus === 'guest' ? (
+            <Button size="lg" full onClick={() => router.push(`/login?next=/games/${gameId}`)}>
+              Sign in to play
+            </Button>
+          ) : (
+            <Button size="lg" full onClick={() => setConfirmOpen(true)} disabled={game.data?.status === 'paused'}>
+              {game.data?.status === 'paused' ? 'Temporarily paused' : (
+                <>
+                  Play for <CoinAmount value={def.meta.entryCost} className="text-inherit" size={15} />
+                </>
+              )}
+            </Button>
+          )}
+        </>
+      )}
+
+      {/* Confirm entry */}
+      <Sheet open={confirmOpen} onClose={() => setConfirmOpen(false)} title={`Enter ${def.meta.name}`}>
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between rounded-[var(--rx-radius-md)] bg-[var(--rx-surface-2)] px-4 py-3">
+            <span className="text-sm text-[var(--rx-text-dim)]">Entry cost</span>
+            <CoinAmount value={def.meta.entryCost} />
+          </div>
+          <div className="flex items-center justify-between rounded-[var(--rx-radius-md)] bg-[var(--rx-surface-2)] px-4 py-3">
+            <span className="text-sm text-[var(--rx-text-dim)]">Your balance</span>
+            <CoinAmount value={wallet.data?.balance ?? 0} className={cx(insufficient && 'text-[var(--rx-danger)]')} />
+          </div>
+          {insufficient ? (
+            <>
+              <p className="text-sm text-[var(--rx-danger)]">Not enough coins for this game.</p>
+              <Link href="/wallet?buy=1">
+                <Button full>Buy coins</Button>
+              </Link>
+            </>
+          ) : (
+            <Button
+              full
+              size="lg"
+              loading={enter.isPending}
+              onClick={() => {
+                if (def.Setup) {
+                  setConfirmOpen(false);
+                  setSetupOpen(true);
+                } else {
+                  enter.mutate(undefined);
+                }
+              }}
+            >
+              {def.Setup ? 'Continue' : 'Confirm & play'}
+            </Button>
+          )}
+          <p className="text-[11px] text-[var(--rx-text-faint)] text-center">
+            Outcome committed via provably-fair hash before you play.
+          </p>
+        </div>
+      </Sheet>
+    </div>
+  );
+}
+
+function Leaderboard({ gameId }: { gameId: string }) {
+  const { data, isLoading } = useQuery({ queryKey: qk.leaderboard(gameId), queryFn: () => api.games.leaderboard(gameId) });
+  if (isLoading)
+    return (
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-12" />
+        <Skeleton className="h-12" />
+        <Skeleton className="h-12" />
+      </div>
+    );
+  if (!data?.length) return <EmptyState icon="🏅" title="No scores yet" body="Be the first on this week's board." />;
+  return (
+    <Card className="divide-y divide-[var(--rx-border)]">
+      {data.slice(0, 10).map((row) => (
+        <div key={row.userId} className={cx('flex items-center gap-3 px-4 py-3', row.isYou && 'bg-[var(--rx-gold-glow)]/20')}>
+          <span className="w-8 text-center font-bold text-[var(--rx-text-dim)]">{row.rank <= 3 ? ['🥇', '🥈', '🥉'][row.rank - 1] : row.rank}</span>
+          <span className="flex-1 text-sm font-semibold truncate">
+            {row.name}
+            {row.isYou && <span className="text-[var(--rx-gold)]"> (you)</span>}
+          </span>
+          <span className="text-sm tabular-nums font-bold">{row.score.toLocaleString()}</span>
+          {row.prizeCoins && <CoinAmount value={row.prizeCoins} size={13} className="text-xs text-[var(--rx-gold)]" />}
+        </div>
+      ))}
+    </Card>
+  );
+}

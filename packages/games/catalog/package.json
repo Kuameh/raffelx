@@ -1,0 +1,22 @@
+{
+  "name": "@rafflex/games-catalog",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@rafflex/game-lucky-numbers": "workspace:*",
+    "@rafflex/game-sdk": "workspace:*",
+    "@rafflex/game-scratch-card": "workspace:*",
+    "@rafflex/game-spin-win": "workspace:*",
+    "@rafflex/game-tap-race": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "typescript": "^5.8.3"
+  }
+}

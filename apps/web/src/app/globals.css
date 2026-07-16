@@ -1,0 +1,19 @@
+@import 'tailwindcss';
+@import '@rafflex/ui/tokens.css';
+@import '../../../../packages/ui/src/animations.css';
+
+/* Let Tailwind see classes used inside workspace packages */
+@source '../../../../packages';
+
+body {
+  background: var(--rx-bg);
+  color: var(--rx-text);
+  font-family: var(--rx-font-body);
+  -webkit-tap-highlight-color: transparent;
+}
+
+input,
+select,
+textarea {
+  font-size: 16px; /* prevent iOS zoom */
+}

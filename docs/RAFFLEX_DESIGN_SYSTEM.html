@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RaffleX Design System — Night Carnival</title>
+<style>
+  :root{--bg:#0B0E1A;--s1:#141829;--s2:#1C2138;--s3:#262C4A;--bd:rgba(244,245,249,.08);--bds:rgba(244,245,249,.16);
+  --tx:#F4F5F9;--dim:#9BA3BF;--faint:#626A8A;--gold:#F5B841;--goldd:#D99A1B;--ongold:#221A05;
+  --green:#2EBD6B;--red:#E4574F;--violet:#8F7BFF;--cyan:#3FC8E4;}
+  *{box-sizing:border-box;margin:0}
+  body{background:var(--bg);color:var(--tx);font:16px/1.6 "Instrument Sans","Segoe UI",sans-serif;padding:40px 20px;max-width:960px;margin:auto}
+  h1,h2,h3{font-family:"Bricolage Grotesque","Arial Black",sans-serif}
+  h1{font-size:2.2rem}h2{margin:48px 0 16px;font-size:1.4rem;border-bottom:1px solid var(--bd);padding-bottom:8px}
+  p.lead{color:var(--dim);margin:8px 0 8px}
+  .law{display:inline-block;background:rgba(228,87,79,.12);color:var(--red);font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:4px 12px;border-radius:999px;margin-top:12px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .swatch{border:1px solid var(--bd);border-radius:16px;overflow:hidden}
+  .swatch .c{height:64px}
+  .swatch .m{padding:8px 12px;background:var(--s1);font-size:12px}
+  .swatch .m b{display:block;font-size:12px}
+  .swatch .m span{color:var(--faint)}
+  .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0}
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:999px;font-weight:600;font-size:15px;border:none;cursor:pointer}
+  .btn.p{background:var(--gold);color:var(--ongold);box-shadow:0 0 32px rgba(245,184,65,.25)}
+  .btn.s{background:var(--s2);color:var(--tx);border:1px solid var(--bds)}
+  .btn.g{background:transparent;color:var(--dim)}
+  .btn.d{background:var(--red);color:#fff}
+  .badge{display:inline-flex;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+  .card{background:var(--s1);border:1px solid var(--bd);border-radius:16px;padding:20px;box-shadow:0 4px 24px rgba(0,0,0,.35)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td,th{padding:8px 10px;border-bottom:1px solid var(--bd);text-align:left}
+  th{color:var(--faint);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+  code{background:var(--s2);padding:2px 6px;border-radius:6px;font-size:13px;color:var(--gold)}
+  .coin{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-variant-numeric:tabular-nums}
+  .coin i{width:16px;height:16px;border-radius:50%;background:var(--gold);border:2px solid var(--goldd);display:inline-block}
+  ul{padding-left:20px;color:var(--dim)}
+</style>
+</head>
+<body>
+<h1>RaffleX Design System</h1>
+<p class="lead">"Night Carnival" — playful but trustworthy. Companion to <code>RAFFLEX_DESIGN_SYSTEM.md</code>; tokens live in <code>packages/ui/src/tokens.css</code>.</p>
+<span class="law">This document is law</span>
+
+<h2>Color</h2>
+<div class="grid">
+  <div class="swatch"><div class="c" style="background:#0B0E1A"></div><div class="m"><b>--rx-bg</b><span>#0B0E1A · app background</span></div></div>
+  <div class="swatch"><div class="c" style="background:#141829"></div><div class="m"><b>--rx-surface</b><span>#141829 · cards</span></div></div>
+  <div class="swatch"><div class="c" style="background:#1C2138"></div><div class="m"><b>--rx-surface-2</b><span>#1C2138 · raised</span></div></div>
+  <div class="swatch"><div class="c" style="background:#262C4A"></div><div class="m"><b>--rx-surface-3</b><span>#262C4A · interactive</span></div></div>
+  <div class="swatch"><div class="c" style="background:#F5B841"></div><div class="m"><b>--rx-gold</b><span>#F5B841 · money/CTA only</span></div></div>
+  <div class="swatch"><div class="c" style="background:#D99A1B"></div><div class="m"><b>--rx-gold-deep</b><span>#D99A1B · hover</span></div></div>
+  <div class="swatch"><div class="c" style="background:#2EBD6B"></div><div class="m"><b>--rx-green</b><span>#2EBD6B · success/accent</span></div></div>
+  <div class="swatch"><div class="c" style="background:#E4574F"></div><div class="m"><b>--rx-red</b><span>#E4574F · danger/accent</span></div></div>
+  <div class="swatch"><div class="c" style="background:#8F7BFF"></div><div class="m"><b>--rx-violet</b><span>#8F7BFF · accent</span></div></div>
+  <div class="swatch"><div class="c" style="background:#3FC8E4"></div><div class="m"><b>--rx-cyan</b><span>#3FC8E4 · accent</span></div></div>
+  <div class="swatch"><div class="c" style="background:#F4F5F9"></div><div class="m"><b>--rx-text</b><span>#F4F5F9 · primary text</span></div></div>
+  <div class="swatch"><div class="c" style="background:#9BA3BF"></div><div class="m"><b>--rx-text-dim</b><span>#9BA3BF · secondary</span></div></div>
+</div>
+<p class="lead" style="margin-top:12px">Rule: gold is never decorative. If it isn't money, a prize, or the primary action — don't use it. One gold CTA per view.</p>
+
+<h2>Typography</h2>
+<div class="card">
+  <p style="font-family:'Bricolage Grotesque',sans-serif;font-size:2rem;font-weight:800">Bricolage Grotesque — display</p>
+  <p style="color:var(--dim)">Instrument Sans — body copy, labels, everything else. Numbers always tabular-nums: <span class="coin"><i></i>1,240.50</span></p>
+</div>
+
+<h2>Buttons &amp; badges</h2>
+<div class="row">
+  <button class="btn p">Play for 10 coins</button>
+  <button class="btn s">Secondary</button>
+  <button class="btn g">Ghost</button>
+  <button class="btn d">Danger</button>
+</div>
+<div class="row">
+  <span class="badge" style="background:rgba(245,184,65,.25);color:var(--gold)">Featured</span>
+  <span class="badge" style="background:rgba(46,189,107,.12);color:var(--green)">Live</span>
+  <span class="badge" style="background:rgba(228,87,79,.12);color:var(--red)">Ends soon</span>
+  <span class="badge" style="background:rgba(143,123,255,.14);color:var(--violet)">Skill</span>
+  <span class="badge" style="background:rgba(63,200,228,.14);color:var(--cyan)">Instant</span>
+  <span class="badge" style="background:var(--s2);color:var(--dim)">Neutral</span>
+</div>
+
+<h2>Radius, elevation &amp; motion</h2>
+<table>
+  <tr><th>Token</th><th>Value</th><th>Use</th></tr>
+  <tr><td><code>--rx-radius-md</code></td><td>16px</td><td>Cards</td></tr>
+  <tr><td><code>--rx-radius-lg</code></td><td>24px</td><td>Sheets, heroes</td></tr>
+  <tr><td><code>--rx-radius-full</code></td><td>999px</td><td>Buttons, pills, chips</td></tr>
+  <tr><td><code>--rx-ease-out</code></td><td>cubic-bezier(0.22,1,0.36,1)</td><td>Entrances, reveals, sheets</td></tr>
+  <tr><td><code>--rx-ease-in-out</code></td><td>cubic-bezier(0.65,0,0.35,1)</td><td>Moves, tab swaps</td></tr>
+  <tr><td><code>--rx-dur-fast / med / slow</code></td><td>150 / 260 / 450ms</td><td>Micro / standard / sheet+reveal</td></tr>
+</table>
+
+<h2>Layout rules</h2>
+<ul>
+  <li>Mobile-first at 375px; touch targets ≥44px; inputs ≥16px font.</li>
+  <li>Bottom tab bar (mobile) ↔ top nav (desktop), full parity — Home, Games, Wallet, Winners, Account.</li>
+  <li>Gutters 16px mobile / 24px desktop; content max-width 640px (web), 1100px (admin).</li>
+  <li>All loading states use <code>Loader</code>/<code>Skeleton</code>; all coin values use <code>CoinAmount</code>.</li>
+  <li>All API errors rendered via <code>getApiErrorText(err)</code> — message AND details.</li>
+</ul>
+</body>
+</html>

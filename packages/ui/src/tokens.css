@@ -1,0 +1,60 @@
+/* RaffleX design tokens — "Night Carnival". Source of truth: docs/RAFFLEX_DESIGN_SYSTEM.md */
+:root {
+  /* Surfaces */
+  --rx-bg: #0b0e1a;
+  --rx-surface: #141829;
+  --rx-surface-2: #1c2138;
+  --rx-surface-3: #262c4a;
+  --rx-border: rgba(244, 245, 249, 0.08);
+  --rx-border-strong: rgba(244, 245, 249, 0.16);
+
+  /* Text */
+  --rx-text: #f4f5f9;
+  --rx-text-dim: #9ba3bf;
+  --rx-text-faint: #626a8a;
+  --rx-text-on-gold: #221a05;
+
+  /* Brand — gold is money/prize, use with intent */
+  --rx-gold: #f5b841;
+  --rx-gold-deep: #d99a1b;
+  --rx-gold-glow: rgba(245, 184, 65, 0.25);
+
+  /* Kente-inspired accents (category colors, sparing use) */
+  --rx-green: #2ebd6b;
+  --rx-red: #e4574f;
+  --rx-violet: #8f7bff;
+  --rx-cyan: #3fc8e4;
+
+  /* Semantic */
+  --rx-success: #2ebd6b;
+  --rx-success-bg: rgba(46, 189, 107, 0.12);
+  --rx-danger: #e4574f;
+  --rx-danger-bg: rgba(228, 87, 79, 0.12);
+  --rx-warning: #f5b841;
+
+  /* Radius */
+  --rx-radius-sm: 10px;
+  --rx-radius-md: 16px;   /* cards */
+  --rx-radius-lg: 24px;   /* sheets, heroes */
+  --rx-radius-full: 999px;
+
+  /* Elevation */
+  --rx-shadow-card: 0 4px 24px rgba(0, 0, 0, 0.35);
+  --rx-shadow-sheet: 0 -8px 40px rgba(0, 0, 0, 0.5);
+  --rx-shadow-glow-gold: 0 0 32px var(--rx-gold-glow);
+
+  /* Motion */
+  --rx-ease-out: cubic-bezier(0.22, 1, 0.36, 1);      /* entrances, reveals */
+  --rx-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);   /* moves */
+  --rx-dur-fast: 150ms;
+  --rx-dur-med: 260ms;
+  --rx-dur-slow: 450ms;
+
+  /* Type */
+  --rx-font-display: var(--font-display, "Bricolage Grotesque", sans-serif);
+  --rx-font-body: var(--font-body, "Instrument Sans", sans-serif);
+
+  /* Layout */
+  --rx-touch: 44px;
+  --rx-tabbar-h: 64px;
+}

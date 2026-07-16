@@ -1,0 +1,17 @@
+@import 'tailwindcss';
+@import '@rafflex/ui/tokens.css';
+@import '../../../../packages/ui/src/animations.css';
+
+@source '../../../../packages';
+
+body {
+  background: var(--rx-bg);
+  color: var(--rx-text);
+  font-family: var(--rx-font-body);
+}
+
+input,
+select,
+textarea {
+  font-size: 16px;
+}
