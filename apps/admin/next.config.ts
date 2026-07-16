@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
     '@rafflex/game-spin-win',
     '@rafflex/game-scratch-card',
     '@rafflex/game-tap-race',
+    '@rafflex/game-lucky-numbers',
   ],
 };
 
