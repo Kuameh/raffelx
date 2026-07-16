@@ -1,15 +1,26 @@
 'use client';
+import { Suspense } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { api, getApiErrorText, qk } from '@rafflex/api-client';
-import { Badge, Card, Skeleton } from '@rafflex/ui';
+import { Badge, Card, EmptyState, Skeleton } from '@rafflex/ui';
 
 export default function VerifyFairnessPage() {
-  const { gameId, sessionId } = useParams<{ gameId: string; sessionId: string }>();
+  return (
+    <Suspense fallback={<Skeleton className="h-64" />}>
+      <VerifyFairnessContent />
+    </Suspense>
+  );
+}
+
+function VerifyFairnessContent() {
+  const { gameId } = useParams<{ gameId: string }>();
+  const sessionId = useSearchParams().get('session');
   const { data, isLoading, error } = useQuery({
-    queryKey: qk.fairness(sessionId),
-    queryFn: () => api.games.verifyFairness(sessionId),
+    queryKey: qk.fairness(sessionId ?? ''),
+    queryFn: () => api.games.verifyFairness(sessionId!),
+    enabled: !!sessionId,
   });
 
   return (
@@ -25,7 +36,9 @@ export default function VerifyFairnessPage() {
         revealed — recomputing the hash proves the result was never changed.
       </p>
 
-      {isLoading ? (
+      {!sessionId ? (
+        <EmptyState icon="🔍" title="No session specified" body="Open this page from a game result to verify its fairness." />
+      ) : isLoading ? (
         <Skeleton className="h-64" />
       ) : error ? (
         <Card className="p-4 text-sm text-[var(--rx-danger)]">{getApiErrorText(error)}</Card>
