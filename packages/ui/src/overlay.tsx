@@ -35,8 +35,30 @@ function useExitPresence(open: boolean) {
   return { mounted, closing };
 }
 
+/**
+ * A CSS transition doesn't fire on first paint — there's no prior style value
+ * to transition from. Render one frame at the "closed" values, then flip to
+ * "entered" so the transition to open values actually plays. Resets whenever
+ * the overlay unmounts and later remounts, so each fresh open re-enters.
+ */
+function useEntered(mounted: boolean) {
+  const [entered, setEntered] = useState(false);
+  useEffect(() => {
+    if (!mounted) {
+      setEntered(false);
+      return;
+    }
+    const id = requestAnimationFrame(() => setEntered(true));
+    return () => cancelAnimationFrame(id);
+  }, [mounted]);
+  return entered;
+}
+
 function Overlay({ open, onClose, children }: { open: boolean; onClose: () => void; children: (closing: boolean) => ReactNode }) {
   const { mounted, closing } = useExitPresence(open);
+  const entered = useEntered(mounted);
+  // Visible (settled-open) whenever we've entered and aren't closing yet.
+  const settled = entered && !closing;
   useLockScroll(mounted);
   useEffect(() => {
     if (!open) return;
@@ -50,14 +72,15 @@ function Overlay({ open, onClose, children }: { open: boolean; onClose: () => vo
       <div
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
         style={{
-          animation: closing
-            ? `rx-fade-out ${EXIT_MS}ms var(--rx-ease-in) both`
-            : 'rx-fade var(--rx-dur-med) var(--rx-ease-out) both',
+          opacity: settled ? 1 : 0,
+          transitionProperty: 'opacity',
+          transitionDuration: closing ? `${EXIT_MS}ms` : 'var(--rx-dur-med)',
+          transitionTimingFunction: closing ? 'var(--rx-ease-in)' : 'var(--rx-ease-out)',
         }}
         onClick={closing ? undefined : onClose}
         aria-hidden
       />
-      {children(closing)}
+      {children(settled)}
     </div>,
     document.body,
   );
@@ -81,15 +104,17 @@ export function Sheet({
   if (open) titleRef.current = title;
   return (
     <Overlay open={open} onClose={onClose}>
-      {(closing) => (
+      {(settled) => (
         <div
           role="dialog"
           aria-modal
           aria-label={titleRef.current}
           style={{
-            animation: closing
-              ? `rx-sheet-down ${EXIT_MS}ms var(--rx-ease-in) both`
-              : 'rx-sheet-up var(--rx-dur-slow) var(--rx-ease-out) both',
+            transform: settled ? 'translateY(0)' : 'translateY(24px)',
+            opacity: settled ? 1 : 0,
+            transitionProperty: 'transform, opacity',
+            transitionDuration: settled ? 'var(--rx-dur-slow)' : `${EXIT_MS}ms`,
+            transitionTimingFunction: settled ? 'var(--rx-ease-out)' : 'var(--rx-ease-in)',
           }}
           className={cx(
             // Material tray sliding up: top-lit gradient, grain, bright top lip
