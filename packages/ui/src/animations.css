@@ -39,6 +39,12 @@
   40% { transform: scale(1.14); }
   100% { transform: scale(1); }
 }
+/* A new-notification badge announcing its own arrival, not teleporting in */
+@keyframes rx-badge-in {
+  from { transform: scale(0.4); opacity: 0; }
+  60% { transform: scale(1.15); opacity: 1; }
+  to { transform: scale(1); opacity: 1; }
+}
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 
@@ -64,6 +70,14 @@
   border-radius: inherit;
   border: 2px dashed rgba(255, 255, 255, 0.22);
   pointer-events: none;
+}
+/* Scoped press/select transition — replaces ad-hoc `transition-all`, which
+   watches every property (including ones that never change) on the app's
+   highest-frequency interactive elements. */
+.rx-pressable {
+  transition-property: transform, box-shadow, filter, color;
+  transition-duration: var(--rx-dur-fast);
+  transition-timing-function: var(--rx-ease-out);
 }
 /* Glossy ball/target: top-left specular highlight over any base color. */
 .rx-gloss {

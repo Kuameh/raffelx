@@ -63,7 +63,7 @@ export function PickSlip({ onSubmit, submitting, onExit }: GameSetupProps) {
               aria-pressed={selected}
               className={cx(
                 // Physical number keys: raised at rest, travel down when pressed
-                'min-h-[44px] rounded-[var(--rx-radius-sm)] text-sm font-semibold tabular-nums transition-all duration-[var(--rx-dur-fast)]',
+                'min-h-[44px] rounded-[var(--rx-radius-sm)] text-sm font-semibold tabular-nums rx-pressable',
                 selected
                   ? 'rx-gloss bg-[var(--rx-gold)] text-[var(--rx-text-on-gold)] shadow-[var(--rx-bevel-in)]'
                   : 'bg-[image:var(--rx-grad-raised)] text-[var(--rx-text-dim)] shadow-[var(--rx-bevel-out)] hover:text-[var(--rx-text)] active:translate-y-[1px] active:shadow-[var(--rx-bevel-in)] disabled:opacity-35',

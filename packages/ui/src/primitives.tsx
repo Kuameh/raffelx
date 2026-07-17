@@ -34,7 +34,7 @@ export function Button({ variant = 'primary', size = 'md', loading, full, classN
   return (
     <button
       className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-[var(--rx-radius-full)] transition-all duration-[var(--rx-dur-fast)] select-none',
+        'inline-flex items-center justify-center gap-2 rounded-[var(--rx-radius-full)] rx-pressable select-none',
         'min-h-[var(--rx-touch)] px-5 text-[15px] disabled:opacity-45 disabled:pointer-events-none',
         size === 'lg' && 'min-h-[52px] px-7 text-base',
         buttonVariants[variant],

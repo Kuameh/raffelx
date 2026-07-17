@@ -36,7 +36,7 @@ export function Tabs({
             aria-selected={active}
             onClick={() => onChange(item.value)}
             className={cx(
-              'shrink-0 rounded-full px-4 min-h-[38px] text-sm font-semibold transition-all duration-[var(--rx-dur-fast)]',
+              'shrink-0 rounded-full px-4 min-h-[38px] text-sm font-semibold rx-pressable',
               active
                 ? 'bg-[image:var(--rx-grad-gold)] text-[var(--rx-text-on-gold)] shadow-[var(--rx-bevel-out-gold)] [text-shadow:var(--rx-letterpress-on-gold)]'
                 : 'text-[var(--rx-text-dim)] hover:text-[var(--rx-text)] active:translate-y-[1px]',
