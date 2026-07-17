@@ -104,7 +104,7 @@ export function BottomTabs() {
   return (
     <nav
       aria-label="Primary"
-      className="rx-grain sm:hidden fixed bottom-0 inset-x-0 z-40 bg-[image:var(--rx-grad-raised)] border-t border-t-[rgba(255,255,255,0.12)] shadow-[0_-8px_24px_rgba(0,0,0,0.55)] pb-[env(safe-area-inset-bottom)]"
+      className="rx-grain sm:hidden !fixed bottom-0 inset-x-0 z-40 bg-[image:var(--rx-grad-raised)] border-t border-t-[rgba(255,255,255,0.12)] shadow-[0_-8px_24px_rgba(0,0,0,0.55)] pb-[env(safe-area-inset-bottom)]"
     >
       <div className="grid grid-cols-5 h-[var(--rx-tabbar-h)] px-1.5 py-1.5 gap-1">
         {DESTINATIONS.map((d) => {
