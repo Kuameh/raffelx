@@ -58,7 +58,11 @@ function Bell() {
           />
         </svg>
         {unread > 0 && (
-          <span className="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-[var(--rx-gold)] ring-2 ring-[var(--rx-bg)]" aria-label={`${unread} unread`} />
+          <span
+            key={unread}
+            className="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-[var(--rx-gold)] ring-2 ring-[var(--rx-bg)] animate-[rx-badge-in_220ms_var(--rx-ease-out)_both]"
+            aria-label={`${unread} unread`}
+          />
         )}
       </IconButton>
       <NotificationSheet open={open} onClose={() => setOpen(false)} />
