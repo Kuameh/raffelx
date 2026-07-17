@@ -31,7 +31,13 @@ export function BalanceChip() {
       href="/wallet"
       className="inline-flex items-center gap-1.5 rounded-full bg-[var(--rx-bg)]/70 shadow-[var(--rx-bevel-in)] px-3 min-h-[36px] text-sm active:translate-y-[1px] transition-transform duration-[var(--rx-dur-fast)]"
     >
-      {data ? <CoinAmount value={data.balance} size={14} /> : <span className="text-[var(--rx-text-faint)]">···</span>}
+      {data ? (
+        <span key={data.balance} className="inline-block animate-[rx-pop_180ms_var(--rx-ease-out)]">
+          <CoinAmount value={data.balance} size={14} />
+        </span>
+      ) : (
+        <span className="text-[var(--rx-text-faint)]">···</span>
+      )}
     </Link>
   );
 }

@@ -77,8 +77,10 @@ export default function HomePage() {
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3">
-            {featured.map((g) => (
-              <GameCard key={g.id} game={g} />
+            {featured.map((g, i) => (
+              <div key={g.id} className="animate-[rx-rise_240ms_var(--rx-ease-out)_both]" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
+                <GameCard game={g} />
+              </div>
             ))}
           </div>
         )}

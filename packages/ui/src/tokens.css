@@ -67,6 +67,7 @@
 
   /* Motion */
   --rx-ease-out: cubic-bezier(0.22, 1, 0.36, 1);      /* entrances, reveals */
+  --rx-ease-in: cubic-bezier(0.64, 0, 0.78, 0);       /* exits — mirror of ease-out so paths reverse symmetrically */
   --rx-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);   /* moves */
   --rx-dur-fast: 150ms;
   --rx-dur-med: 260ms;

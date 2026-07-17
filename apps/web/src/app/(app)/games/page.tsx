@@ -55,8 +55,10 @@ export default function GamesHubPage() {
         )
       ) : (
         <div className="grid grid-cols-2 gap-3">
-          {filtered.map((g) => (
-            <GameCard key={g.id} game={g} />
+          {filtered.map((g, i) => (
+            <div key={g.id} className="animate-[rx-rise_240ms_var(--rx-ease-out)_both]" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
+              <GameCard game={g} />
+            </div>
           ))}
         </div>
       )}

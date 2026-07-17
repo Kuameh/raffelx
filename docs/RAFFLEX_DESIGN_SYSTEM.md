@@ -59,8 +59,11 @@ Rules: **one light source, top-down** — never mix highlight directions. Presse
 | Token | Value | Use |
 |---|---|---|
 | `--rx-ease-out` | `cubic-bezier(0.22,1,0.36,1)` | Entrances, reveals, sheets |
+| `--rx-ease-in` | `cubic-bezier(0.64,0,0.78,0)` | Exits only — the mirror of ease-out |
 | `--rx-ease-in-out` | `cubic-bezier(0.65,0,0.35,1)` | Moves, tab swaps |
 | `--rx-dur-fast/med/slow` | 150/260/450ms | Micro / standard / sheet+reveal |
+
+Motion rules (Apple-design pass): **everything exits the way it entered** — sheets slide back down (`rx-sheet-down`, 220ms `--rx-ease-in`), toasts fade back up (`rx-toast-out`, 200ms); never unmount an overlay instantly. Grids/rails on occasional pages stagger in with `rx-rise` (240ms, 40ms/item, capped at item 8). Balance displays pop (`rx-pop`, 180ms) when the value changes — money moments only, never lists being read. Core navigation never animates.
 
 Game-specific choreography (wheel decel, scratch shimmer) is documented per game in `docs/GAME_PLUGIN_GUIDE.md`; `prefers-reduced-motion` collapses all animation (see `animations.css`).
 

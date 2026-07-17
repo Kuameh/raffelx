@@ -15,6 +15,30 @@
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
 }
+/* Exits mirror their entrances (spatial consistency: leave the way you came) */
+@keyframes rx-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes rx-sheet-down {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(24px); opacity: 0; }
+}
+@keyframes rx-toast-out {
+  from { transform: translateY(0) scale(1); opacity: 1; }
+  to { transform: translateY(-8px) scale(0.97); opacity: 0; }
+}
+/* Staggered rise for grids/rails on occasional pages */
+@keyframes rx-rise {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+/* Value-change pop for money moments */
+@keyframes rx-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.14); }
+  100% { transform: scale(1); }
+}
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 
