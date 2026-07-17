@@ -18,6 +18,40 @@
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 
+/* ---- Tactile utilities (skeuomorph v2) ---- */
+/* Grain: lay material texture over any surface without extra DOM. */
+.rx-grain { position: relative; }
+.rx-grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: var(--rx-noise);
+  pointer-events: none;
+  opacity: 0.5;
+}
+/* Letterpress: text stamped into the surface. */
+.rx-letterpress { text-shadow: var(--rx-letterpress); }
+/* Stitching: felt/leather panel seam. */
+.rx-stitch::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: inherit;
+  border: 2px dashed rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+}
+/* Glossy ball/target: top-left specular highlight over any base color. */
+.rx-gloss {
+  background-image: radial-gradient(
+    circle at 32% 26%,
+    rgba(255, 255, 255, 0.5) 0%,
+    rgba(255, 255, 255, 0.14) 28%,
+    rgba(255, 255, 255, 0) 46%,
+    rgba(0, 0, 0, 0.28) 100%
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

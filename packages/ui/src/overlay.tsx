@@ -57,13 +57,15 @@ export function Sheet({
         aria-modal
         aria-label={title}
         className={cx(
-          'relative w-full sm:max-w-md bg-[var(--rx-surface)] border border-[var(--rx-border)] shadow-[var(--rx-shadow-sheet)]',
+          // Material tray sliding up: top-lit gradient, grain, bright top lip
+          'rx-grain relative w-full sm:max-w-md bg-[image:var(--rx-grad-raised)] border border-[var(--rx-border-strong)] border-t-[rgba(255,255,255,0.14)] shadow-[var(--rx-shadow-sheet)]',
           'rounded-t-[var(--rx-radius-lg)] sm:rounded-[var(--rx-radius-lg)] px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-3',
           'animate-[rx-sheet-up_var(--rx-dur-slow)_var(--rx-ease-out)]',
           className,
         )}
       >
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[var(--rx-border-strong)] sm:hidden" aria-hidden />
+        {/* Grab handle: a physical groove, not a painted line */}
+        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-[var(--rx-bg)] shadow-[var(--rx-bevel-in)] sm:hidden" aria-hidden />
         <div className="flex items-center justify-between gap-2 mb-3">
           {title && (
             <h2 className="text-lg font-bold text-[var(--rx-text)]" style={{ fontFamily: 'var(--rx-font-display)' }}>
