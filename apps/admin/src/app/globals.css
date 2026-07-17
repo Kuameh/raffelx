@@ -5,7 +5,10 @@
 @source '../../../../packages';
 
 body {
-  background: var(--rx-bg);
+  background:
+    var(--rx-noise),
+    radial-gradient(120% 90% at 50% -10%, #1a2036 0%, var(--rx-bg) 55%, #070912 100%);
+  background-attachment: fixed;
   color: var(--rx-text);
   font-family: var(--rx-font-body);
 }

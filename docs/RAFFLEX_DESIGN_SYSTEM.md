@@ -6,6 +6,8 @@
 
 Playful but trustworthy — real money moves through this product. Dark-first "night carnival": deep ink surfaces, a single gold that always means **money/prizes/action**, and kente-inspired accents used only for categorization. Trust cues (fairness links, rate history, clear ledger) are first-class UI, not footnotes.
 
+**v2 — tactile skeuomorph layer.** The whole interface is now built as physical material (ref: namethatui.com/styles/skeuomorphism): one top-down light source everywhere, raised things bulge (top highlight + bottom shade), recessed things sink (inner top shadow), surfaces carry grain, and games sit on stitched felt tables. Flat unshaded fills are a violation — every surface must read as *made of something*.
+
 ## Tokens
 
 Source of truth: `packages/ui/src/tokens.css` (all prefixed `--rx-`).
@@ -35,6 +37,22 @@ Rules: gold is never decorative — if it isn't money, a prize, or the primary a
 ### Radius & elevation
 
 Cards 16px (`--rx-radius-md`), sheets/heroes 24px (`--rx-radius-lg`), pills/buttons full. Shadows: `--rx-shadow-card`, `--rx-shadow-sheet`, `--rx-shadow-glow-gold` (win moments only).
+
+### Material (tactile layer)
+
+| Token / class | Value | Use |
+|---|---|---|
+| `--rx-grad-surface` / `--rx-grad-raised` | top-lit ink gradients | Card faces / buttons, sheets, trays |
+| `--rx-grad-gold` | `#FFD873 → #F5B841 → #D99A1B` | Primary buttons, active tab, coin faces |
+| `--rx-grad-felt` | radial green felt | Game tables only |
+| `--rx-bevel-out` / `--rx-bevel-out-gold` | top inner highlight + bottom shade + drop | Anything raised |
+| `--rx-bevel-in` | inner top shadow | Anything recessed: inputs, badges, active nav, tab tracks |
+| `--rx-noise` | SVG grain data-URI | Via `.rx-grain` on material surfaces |
+| `--rx-letterpress(-on-gold)` | 1px text-shadow | Stamped text on raised surfaces |
+| `.rx-gloss` | radial specular overlay | Balls, targets, coins — anything spherical |
+| `.rx-stitch` | inset dashed seam | Felt/leather panels |
+
+Rules: **one light source, top-down** — never mix highlight directions. Pressed state = travel down 1–2px + `--rx-bevel-in` (shadow collapses), never opacity-only. Active nav/tab = pressed *into* the tray, not painted. Gold gradient carries the same "money only" restriction as flat gold.
 
 ### Motion
 

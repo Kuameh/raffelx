@@ -87,7 +87,9 @@ export default function GameDetailPage() {
         <button onClick={() => setSetupOpen(false)} className="text-sm text-[var(--rx-text-dim)] mb-2 min-h-[var(--rx-touch)] inline-flex items-center">
           ← Back to {def.meta.name}
         </button>
-        <Setup onSubmit={(input) => enter.mutate(input)} submitting={enter.isPending} onExit={() => setSetupOpen(false)} />
+        <GameTable>
+          <Setup onSubmit={(input) => enter.mutate(input)} submitting={enter.isPending} onExit={() => setSetupOpen(false)} />
+        </GameTable>
       </div>
     );
   }
@@ -100,7 +102,9 @@ export default function GameDetailPage() {
         <button onClick={handleExit} className="text-sm text-[var(--rx-text-dim)] mb-2 min-h-[var(--rx-touch)] inline-flex items-center">
           ← Exit game
         </button>
-        <Play session={session} outcome={session.outcome!} onSettled={handleSettled} submitScore={submitScore} onExit={handleExit} />
+        <GameTable>
+          <Play session={session} outcome={session.outcome!} onSettled={handleSettled} submitScore={submitScore} onExit={handleExit} />
+        </GameTable>
       </div>
     );
   }
@@ -113,8 +117,8 @@ export default function GameDetailPage() {
       </Link>
 
       <div
-        className="flex items-center justify-center h-40 rounded-[var(--rx-radius-lg)] text-7xl"
-        style={{ background: `color-mix(in srgb, ${def.meta.themeColor} 16%, var(--rx-surface))` }}
+        className="rx-grain rx-stitch relative flex items-center justify-center h-40 rounded-[var(--rx-radius-lg)] text-7xl shadow-[var(--rx-bevel-out)] [text-shadow:0_6px_12px_rgba(0,0,0,0.45)]"
+        style={{ background: `linear-gradient(180deg, color-mix(in srgb, ${def.meta.themeColor} 26%, var(--rx-surface)) 0%, color-mix(in srgb, ${def.meta.themeColor} 10%, var(--rx-surface)) 100%)` }}
         aria-hidden
       >
         {def.meta.glyph}
@@ -210,6 +214,15 @@ export default function GameDetailPage() {
           </p>
         </div>
       </Sheet>
+    </div>
+  );
+}
+
+/** The felt game table every play surface sits on — stitched edge, top-lit, grained. */
+function GameTable({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="rx-grain rx-stitch relative rounded-[var(--rx-radius-lg)] bg-[image:var(--rx-grad-felt)] shadow-[var(--rx-bevel-out)] p-4 sm:p-6">
+      {children}
     </div>
   );
 }

@@ -29,7 +29,7 @@ export function BalanceChip() {
   return (
     <Link
       href="/wallet"
-      className="inline-flex items-center gap-1.5 rounded-full bg-[var(--rx-surface-2)] border border-[var(--rx-border-strong)] px-3 min-h-[36px] text-sm"
+      className="inline-flex items-center gap-1.5 rounded-full bg-[var(--rx-bg)]/70 shadow-[var(--rx-bevel-in)] px-3 min-h-[36px] text-sm active:translate-y-[1px] transition-transform duration-[var(--rx-dur-fast)]"
     >
       {data ? <CoinAmount value={data.balance} size={14} /> : <span className="text-[var(--rx-text-faint)]">···</span>}
     </Link>
@@ -75,7 +75,9 @@ export function TopNav() {
               href={d.href}
               className={cx(
                 'rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-[var(--rx-dur-fast)]',
-                pathname === d.href ? 'bg-[var(--rx-surface-2)] text-[var(--rx-text)]' : 'text-[var(--rx-text-dim)] hover:text-[var(--rx-text)]',
+                pathname === d.href
+                  ? 'bg-[var(--rx-bg)]/70 shadow-[var(--rx-bevel-in)] text-[var(--rx-text)]'
+                  : 'text-[var(--rx-text-dim)] hover:text-[var(--rx-text)] active:translate-y-[1px]',
               )}
             >
               {d.label}
@@ -96,13 +98,21 @@ export function BottomTabs() {
   return (
     <nav
       aria-label="Primary"
-      className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--rx-surface)]/95 backdrop-blur-md border-t border-[var(--rx-border)] pb-[env(safe-area-inset-bottom)]"
+      className="rx-grain sm:hidden fixed bottom-0 inset-x-0 z-40 bg-[image:var(--rx-grad-raised)] border-t border-t-[rgba(255,255,255,0.12)] shadow-[0_-8px_24px_rgba(0,0,0,0.55)] pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="grid grid-cols-5 h-[var(--rx-tabbar-h)]">
+      <div className="grid grid-cols-5 h-[var(--rx-tabbar-h)] px-1.5 py-1.5 gap-1">
         {DESTINATIONS.map((d) => {
           const active = pathname === d.href;
           return (
-            <Link key={d.href} href={d.href} className="flex flex-col items-center justify-center gap-0.5 min-h-[var(--rx-touch)]">
+            <Link
+              key={d.href}
+              href={d.href}
+              className={cx(
+                'flex flex-col items-center justify-center gap-0.5 min-h-[var(--rx-touch)] rounded-[var(--rx-radius-sm)] transition-all duration-[var(--rx-dur-fast)]',
+                // Active tab reads as pressed INTO the tray
+                active ? 'bg-[var(--rx-bg)]/60 shadow-[var(--rx-bevel-in)]' : 'active:translate-y-[1px]',
+              )}
+            >
               <span className={cx('text-lg transition-transform duration-[var(--rx-dur-fast)]', active && 'scale-110')}>{d.icon}</span>
               <span className={cx('text-[10px] font-semibold', active ? 'text-[var(--rx-gold)]' : 'text-[var(--rx-text-faint)]')}>{d.label}</span>
             </Link>
