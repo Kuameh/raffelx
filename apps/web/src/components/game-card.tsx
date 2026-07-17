@@ -10,7 +10,7 @@ export function GameCard({ game }: { game: GameRuntimeMeta }) {
   return (
     <Link href={comingSoon ? '#' : `/games/${game.id}`} aria-disabled={comingSoon} className={comingSoon ? 'pointer-events-none' : ''}>
       {/* A physical game tile: lifts toward you on hover, presses down on tap */}
-      <Card className="p-4 h-full flex flex-col gap-3 transition-all duration-[var(--rx-dur-fast)] hover:-translate-y-0.5 active:translate-y-[2px] active:shadow-[var(--rx-bevel-in)]">
+      <Card className="p-4 h-full flex flex-col gap-3 rx-pressable [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-0.5 active:translate-y-[2px] active:shadow-[var(--rx-bevel-in)]">
         <div
           className="flex items-center justify-center h-24 rounded-[var(--rx-radius-sm)] text-5xl shadow-[var(--rx-bevel-in)] [text-shadow:0_4px_8px_rgba(0,0,0,0.4)]"
           style={{
