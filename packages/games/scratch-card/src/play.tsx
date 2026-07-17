@@ -22,13 +22,24 @@ export function ScratchSurface({ session, outcome, onSettled, onExit }: GamePlay
     const ctx = canvas.getContext('2d')!;
     ctx.scale(dpr, dpr);
     // Foil
+    // Brushed silver foil with diagonal sheen bands
     const grad = ctx.createLinearGradient(0, 0, size, size);
-    grad.addColorStop(0, '#3a4166');
-    grad.addColorStop(0.5, '#262c4a');
-    grad.addColorStop(1, '#3a4166');
+    grad.addColorStop(0, '#a8aec9');
+    grad.addColorStop(0.25, '#767d9e');
+    grad.addColorStop(0.5, '#b9bfd8');
+    grad.addColorStop(0.75, '#6d7494');
+    grad.addColorStop(1, '#9ba1bf');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
-    ctx.fillStyle = 'rgba(244,245,249,0.35)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+    ctx.lineWidth = 1;
+    for (let d = -size; d < size * 2; d += 14) {
+      ctx.beginPath();
+      ctx.moveTo(d, 0);
+      ctx.lineTo(d + size, size);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(20,24,41,0.4)';
     ctx.font = '700 14px sans-serif';
     ctx.textAlign = 'center';
     for (let y = 30; y < size; y += 52) {

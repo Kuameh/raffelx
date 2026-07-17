@@ -48,7 +48,21 @@ export function Wheel({ session, outcome, onSettled, onExit }: GamePlayProps) {
           }}
         >
           <svg width="280" height="280" viewBox="0 0 280 280" role="img" aria-label="Prize wheel">
-            <circle cx={cxy} cy={cxy} r={r + 6} fill="var(--rx-surface-3)" stroke="var(--rx-gold-deep)" strokeWidth="3" />
+            <defs>
+              {/* Fixed top-left light: glass dome gloss over the segments */}
+              <radialGradient id="rx-wheel-gloss" cx="0.5" cy="0.3" r="0.75">
+                <stop offset="0" stopColor="#fff" stopOpacity="0.28" />
+                <stop offset="0.45" stopColor="#fff" stopOpacity="0.08" />
+                <stop offset="0.7" stopColor="#fff" stopOpacity="0" />
+                <stop offset="1" stopColor="#000" stopOpacity="0.25" />
+              </radialGradient>
+              <linearGradient id="rx-wheel-rim" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#ffd873" />
+                <stop offset="0.5" stopColor="#d99a1b" />
+                <stop offset="1" stopColor="#8f6208" />
+              </linearGradient>
+            </defs>
+            <circle cx={cxy} cy={cxy} r={r + 8} fill="var(--rx-surface-3)" stroke="url(#rx-wheel-rim)" strokeWidth="6" />
             {SEGMENTS.map((seg, i) => {
               const a0 = ((i * SEG_ANGLE - 90) * Math.PI) / 180;
               const a1 = (((i + 1) * SEG_ANGLE - 90) * Math.PI) / 180;
@@ -80,7 +94,16 @@ export function Wheel({ session, outcome, onSettled, onExit }: GamePlayProps) {
                 </g>
               );
             })}
-            <circle cx={cxy} cy={cxy} r="26" fill="var(--rx-gold)" stroke="var(--rx-gold-deep)" strokeWidth="3" />
+            {/* Glass dome + rivets at every segment boundary (they spin with the wheel) */}
+            <circle cx={cxy} cy={cxy} r={r} fill="url(#rx-wheel-gloss)" pointerEvents="none" />
+            {SEGMENTS.map((_, i) => {
+              const a = ((i * SEG_ANGLE - 90) * Math.PI) / 180;
+              const rx = cxy + (r + 3) * Math.cos(a);
+              const ry = cxy + (r + 3) * Math.sin(a);
+              return <circle key={`rivet-${i}`} cx={rx} cy={ry} r="3" fill="#ffd873" stroke="#8f6208" strokeWidth="1" />;
+            })}
+            <circle cx={cxy} cy={cxy} r="26" fill="url(#rx-wheel-rim)" stroke="var(--rx-gold-deep)" strokeWidth="2" />
+            <circle cx={cxy} cy={cxy - 4} r="19" fill="rgba(255,255,255,0.18)" />
             <text x={cxy} y={cxy + 5} textAnchor="middle" fontSize="13" fontWeight="800" fill="var(--rx-text-on-gold)">
               RX
             </text>
