@@ -3,6 +3,19 @@
 @import '../../../../packages/ui/src/animations.css';
 
 @source '../../../../packages';
+@source './';
+@source '../components';
+
+:root {
+  --rx-sidebar-w: 15rem;
+  --rx-sidebar-w-icon: 3.5rem;
+}
+
+/* Mobile off-canvas sidebar slide-in */
+@keyframes rx-drawer-in {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
 
 body {
   background:

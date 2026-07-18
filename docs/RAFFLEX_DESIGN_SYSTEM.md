@@ -71,6 +71,10 @@ Game-specific choreography (wheel decel, scratch shimmer) is documented per game
 
 `Button` (primary/secondary/ghost/danger, `loading`, min-height 44px) · `IconButton` (requires `label`) · `Card` (`glow` for win states) · `Badge` (tone = gold/green/red/violet/cyan/neutral) · `CoinAmount` + `CoinIcon` (the ONLY way to render coin values) · `Loader` / `Skeleton` (the ONLY loading states) · `EmptyState` · `StatTile` · `Sheet`/`Dialog` (bottom sheet on mobile, centered ≥sm) · `Tabs` (pill chips, scrollable) · `Sparkline` · `toast()` + `<Toaster/>`.
 
+## Admin shell (sidebar)
+
+`apps/admin` uses a collapsible sidebar whose **structure** is ported from shadcn's `sidebar-07` block (workspace switcher → collapsible nav groups → user footer → rail, plus a `SidebarInset` with a trigger + breadcrumb header), but **skinned entirely in this design system** — no Radix, no lucide, no shadcn theme. Behavior parity with sidebar-07: collapse-to-icon (⌘B or the rail), cookie-persisted state, mobile off-canvas drawer, native-`title` tooltips on the icon rail. Components live in `apps/admin/src/components/sidebar/`. Sidebar widths are admin-scoped tokens: `--rx-sidebar-w` (15rem) / `--rx-sidebar-w-icon` (3.5rem). The web player app keeps its own top-nav + bottom-tab shell — the sidebar is admin-only.
+
 ## Layout rules
 
 - **Mobile-first.** Design at 375px, enhance up. Touch targets ≥44px (`--rx-touch`), inputs ≥16px font (no iOS zoom).
