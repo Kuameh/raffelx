@@ -22,6 +22,8 @@ export const qk = {
   withdrawals: ['wallet', 'withdrawals'] as const,
   games: ['games'] as const,
   game: (id: string) => ['games', id] as const,
+  gameState: (id: string) => ['games', id, 'state'] as const,
+  claims: ['games', 'claims'] as const,
   leaderboard: (id: string) => ['games', id, 'leaderboard'] as const,
   fairness: (sessionId: string) => ['fairness', sessionId] as const,
   referrals: ['referrals'] as const,

@@ -1,4 +1,18 @@
-export type { GameMeta, GameRuntimeMeta, GameOutcome, GameSession, LeaderboardRow, GameKind } from '@rafflex/game-sdk';
+export type { GameMeta, GameRuntimeMeta, GameOutcome, GameSession, LeaderboardRow, GameKind, GameContext, SessionSummary } from '@rafflex/game-sdk';
+
+/** A non-coin prize (physical good, cash payout, or jackpot) awaiting fulfillment. */
+export interface PrizeClaim {
+  id: string;
+  userId: string;
+  gameId: string;
+  prizeId: string;
+  label: string;
+  kind: 'physical' | 'cash';
+  /** Approx. retail/cash value in GHS, for display. */
+  valueGhs?: number;
+  status: 'pending' | 'processing' | 'fulfilled';
+  createdAt: string;
+}
 
 export interface User {
   id: string;
