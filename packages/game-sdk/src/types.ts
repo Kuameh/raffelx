@@ -57,6 +57,39 @@ export interface LeaderboardRow {
   isYou?: boolean;
 }
 
+/**
+ * Optional per-game engagement state the platform computes and hands to a
+ * game's Showcase/Play (jackpot pool, daily-free-spin eligibility, streak…).
+ * Deliberately open-ended: each game reads the keys it cares about.
+ */
+export interface GameContext {
+  jackpotCoins?: number;
+  streak?: number;
+  freeSpinAvailable?: boolean;
+  nextFreeSpinAt?: string | null;
+  [key: string]: unknown;
+}
+
+/** Running tally for a single play session (survives "play again" within a sitting). */
+export interface SessionSummary {
+  spins: number;
+  wonCoins: number;
+}
+
+/**
+ * Pre-entry panel rendered on the game detail page — the game's storefront
+ * (prize gallery, odds, jackpot ticker, streak…). Optional; games without one
+ * fall back to the platform's default rules card.
+ */
+export interface GameShowcaseProps {
+  meta: GameRuntimeMeta;
+  context?: GameContext;
+  balance?: number;
+  canPlay: boolean;
+  /** Start a round (opens the platform's entry confirm/flow). */
+  onPlay: () => void;
+}
+
 /** Pre-entry phase for games that need player input (e.g. lotto number picks). */
 export interface GameSetupProps {
   /** Submit the player's input — the platform then debits the entry and starts the session. */
@@ -79,6 +112,17 @@ export interface GamePlayProps {
   submitScore?: (score: number) => Promise<LeaderboardRow>;
   /** Leave the play surface (back to the game detail page). */
   onExit: () => void;
+  /** Per-game engagement state (jackpot, streak, free spin…), if the platform supplies it. */
+  context?: GameContext;
+  /**
+   * Start another round without leaving the play surface (stay-in-game loop).
+   * The platform debits/enters again and swaps in a fresh session+outcome.
+   */
+  onReplay?: () => void;
+  /** True while onReplay's entry is in flight. */
+  replayPending?: boolean;
+  /** Running tally for this sitting, if the platform tracks it. */
+  sessionSummary?: SessionSummary;
 }
 
 /**
@@ -96,6 +140,11 @@ export interface GameDefinition {
    * The input is submitted WITH the entry, before the outcome is decided.
    */
   Setup?: ComponentType<GameSetupProps>;
+  /**
+   * Optional storefront panel for the detail page (prize gallery, odds,
+   * jackpot, streak…). Falls back to the platform's rules card if absent.
+   */
+  Showcase?: ComponentType<GameShowcaseProps>;
   /**
    * Mock stand-in for the backend's outcome engine (instant games only).
    * `rand` is derived from the session seeds; `input` is the Setup submission.
