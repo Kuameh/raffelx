@@ -66,9 +66,9 @@
 .rx-stitch::before {
   content: '';
   position: absolute;
-  inset: 7px;
+  inset: 10px 9px;
   border-radius: inherit;
-  border: 2px dashed rgba(255, 255, 255, 0.22);
+  border: 1px dashed rgba(255, 255, 255, 0.22);
   pointer-events: none;
 }
 /* Scoped press/select transition — replaces ad-hoc `transition-all`, which
