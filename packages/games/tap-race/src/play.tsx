@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useCountdown, type GamePlayProps, type LeaderboardRow } from '@rafflex/game-sdk';
 import { Button, Card, cx, Loader } from '@rafflex/ui';
+import { useSound } from '@rafflex/sound';
 import { GAME_SECONDS, TARGET_LIFE_MS, MAX_LIVE, BASE_POINTS, MAX_COMBO } from './logic';
 
 interface Target {
@@ -23,9 +24,20 @@ export function TapRace({ outcome, onSettled, submitScore, onExit }: GamePlayPro
   const nextId = useRef(1);
   const scoreRef = useRef(0);
   const settledRef = useRef(false);
+  const { play } = useSound();
 
-  const pre = useCountdown(3, phase === 'countdown', () => setPhase('playing'));
+  const pre = useCountdown(3, phase === 'countdown', () => {
+    play('go');
+    setPhase('playing');
+  });
   const remaining = useCountdown(GAME_SECONDS, phase === 'playing', () => setPhase('submitting'));
+
+  // Three ascending countdown pips as the round arms.
+  useEffect(() => {
+    if (phase !== 'countdown') return;
+    const ids = [0, 1, 2].map((i) => setTimeout(() => play('countdown', { transpose: i * 3 }), i * 1000));
+    return () => ids.forEach(clearTimeout);
+  }, [phase, play]);
 
   // Spawn + expire targets while playing
   useEffect(() => {
@@ -47,7 +59,11 @@ export function TapRace({ outcome, onSettled, submitScore, onExit }: GamePlayPro
       setTargets((ts) => {
         const now = performance.now();
         const kept = ts.filter((t) => now - t.bornAt < TARGET_LIFE_MS);
-        if (kept.length < ts.length) setCombo(1); // missed target breaks combo
+        if (kept.length < ts.length)
+          setCombo((c) => {
+            if (c > 1) play('comboBreak'); // a missed target breaks the combo
+            return 1;
+          });
         return kept;
       });
     }, 120);
@@ -56,17 +72,18 @@ export function TapRace({ outcome, onSettled, submitScore, onExit }: GamePlayPro
       clearInterval(sweeper);
       setTargets([]);
     };
-  }, [phase]);
+  }, [phase, play]);
 
   const hit = useCallback((id: number) => {
     setTargets((ts) => ts.filter((t) => t.id !== id));
     setCombo((c) => Math.min(MAX_COMBO, c + 0.5));
+    play('hit', { transpose: Math.round(Math.min(MAX_COMBO, combo) * 2) }); // pitch climbs with the combo
     setScore((s) => {
       const next = s + Math.round(BASE_POINTS * combo);
       scoreRef.current = next;
       return next;
     });
-  }, [combo]);
+  }, [combo, play]);
 
   // Submit when time is up
   useEffect(() => {
@@ -76,14 +93,16 @@ export function TapRace({ outcome, onSettled, submitScore, onExit }: GamePlayPro
       try {
         const r = await submitScore?.(scoreRef.current);
         setRow(r ?? null);
+        play(r && r.rank <= 3 ? 'winBig' : 'success'); // podium gets the fanfare
         onSettled(outcome);
         setPhase('done');
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Could not submit score');
+        play('error');
         setPhase('done');
       }
     })();
-  }, [phase, submitScore, onSettled, outcome]);
+  }, [phase, submitScore, onSettled, outcome, play]);
 
   if (phase === 'ready') {
     return (
