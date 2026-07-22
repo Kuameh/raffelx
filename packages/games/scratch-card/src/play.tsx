@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GamePlayProps } from '@rafflex/game-sdk';
 import { Button, Card, CoinAmount, cx } from '@rafflex/ui';
+import { useSound } from '@rafflex/sound';
 
 const REVEAL_AT = 0.6; // auto-reveal once 60% scratched
 
@@ -10,6 +11,7 @@ export function ScratchSurface({ session, outcome, onSettled, onExit }: GamePlay
   const [revealed, setRevealed] = useState(false);
   const settledRef = useRef(false);
   const strokesRef = useRef(0);
+  const { play } = useSound();
   const grid = (outcome.detail?.grid as string[]) ?? [];
 
   useEffect(() => {
@@ -64,6 +66,16 @@ export function ScratchSurface({ session, outcome, onSettled, onExit }: GamePlay
     if (settledRef.current) return;
     settledRef.current = true;
     setRevealed(true);
+    play('reveal');
+    // Let the reveal breathe, then land the outcome.
+    if (outcome.won) {
+      const big = outcome.prizeCoins >= 300;
+      setTimeout(() => play(big ? 'winBig' : 'winSmall'), 260);
+      const pings = Math.min(6, 3 + Math.floor(Math.log10(outcome.prizeCoins + 1)));
+      for (let i = 0; i < pings; i++) setTimeout(() => play('coin', { transpose: i, gain: 0.7 }), 340 + i * 70);
+    } else {
+      setTimeout(() => play('lose'), 240);
+    }
     onSettled(outcome);
   };
 
@@ -76,7 +88,9 @@ export function ScratchSurface({ session, outcome, onSettled, onExit }: GamePlay
     ctx.beginPath();
     ctx.arc(e.clientX - rect.left, e.clientY - rect.top, 24, 0, Math.PI * 2);
     ctx.fill();
-    if (++strokesRef.current % 8 === 0) checkCleared();
+    const n = ++strokesRef.current;
+    if (n % 4 === 0 && !revealed) play('scratch', { transpose: (n % 3) - 1, gain: 0.9 }); // granular scrape
+    if (n % 8 === 0) checkCleared();
   };
 
   return (

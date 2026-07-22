@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, qk } from '@rafflex/api-client';
 import { CoinAmount, IconButton, cx } from '@rafflex/ui';
+import { SoundToggle } from '@rafflex/sound';
 import { useAuthStore } from '@/lib/auth-store';
 import { NotificationSheet } from './notification-sheet';
 
@@ -96,6 +97,7 @@ export function TopNav() {
         </nav>
         <div className="ml-auto flex items-center gap-1.5">
           <BalanceChip />
+          <SoundToggle />
           <Bell />
         </div>
       </div>

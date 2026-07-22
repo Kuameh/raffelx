@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getApiErrorText, qk, type NotificationPrefs } from '@rafflex/api-client';
 import { Badge, Button, Card, Skeleton, toast, cx } from '@rafflex/ui';
+import { SoundControl } from '@rafflex/sound';
 import { useAuthStore } from '@/lib/auth-store';
 
 export default function AccountPage() {
@@ -126,6 +127,18 @@ export default function AccountPage() {
             ))}
           </div>
         ) : null}
+      </Card>
+
+      {/* Sound */}
+      <Card className="p-4">
+        <p className="text-xs uppercase tracking-wide text-[var(--rx-text-faint)] font-semibold mb-2">Sound</p>
+        <p className="text-sm text-[var(--rx-text-dim)] mb-3">Interaction and game sounds. Mute or set the level — your choice is remembered on this device.</p>
+        <SoundControl />
+        {process.env.NODE_ENV === 'development' && (
+          <Link href="/sound-lab" className="mt-3 inline-block text-xs text-[var(--rx-gold)] underline underline-offset-2">
+            Open Sound Lab (dev)
+          </Link>
+        )}
       </Card>
 
       {/* Responsible play */}

@@ -1,5 +1,6 @@
 'use client';
-import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, HTMLAttributes, PointerEvent, ReactNode } from 'react';
+import { play } from '@rafflex/sound';
 
 function cx(...parts: Array<string | false | undefined>) {
   return parts.filter(Boolean).join(' ');
@@ -30,9 +31,15 @@ const buttonVariants: Record<ButtonVariant, string> = {
 const pressable =
   'active:translate-y-[2px] active:shadow-[var(--rx-bevel-in)] active:brightness-95';
 
-export function Button({ variant = 'primary', size = 'md', loading, full, className, children, disabled, ...rest }: ButtonProps) {
+export function Button({ variant = 'primary', size = 'md', loading, full, className, children, disabled, onPointerDown, ...rest }: ButtonProps) {
+  const handlePointerDown = (e: PointerEvent<HTMLButtonElement>) => {
+    // Tactile press feedback — primary/danger feel weighty, others crisp.
+    play(variant === 'primary' || variant === 'danger' ? 'press' : 'tap');
+    onPointerDown?.(e);
+  };
   return (
     <button
+      onPointerDown={handlePointerDown}
       className={cx(
         'inline-flex items-center justify-center gap-2 rounded-[var(--rx-radius-full)] rx-pressable select-none',
         'min-h-[var(--rx-touch)] px-5 text-[15px] disabled:opacity-45 disabled:pointer-events-none',
@@ -52,10 +59,15 @@ export function Button({ variant = 'primary', size = 'md', loading, full, classN
   );
 }
 
-export function IconButton({ className, children, label, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+export function IconButton({ className, children, label, onPointerDown, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+  const handlePointerDown = (e: PointerEvent<HTMLButtonElement>) => {
+    play('tap');
+    onPointerDown?.(e);
+  };
   return (
     <button
       aria-label={label}
+      onPointerDown={handlePointerDown}
       className={cx(
         'inline-flex items-center justify-center size-[var(--rx-touch)] rounded-full text-[var(--rx-text-dim)]',
         'hover:text-[var(--rx-text)] hover:bg-[var(--rx-surface-2)] transition-colors duration-[var(--rx-dur-fast)] active:scale-95',

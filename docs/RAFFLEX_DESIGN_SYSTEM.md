@@ -67,6 +67,21 @@ Motion rules (Apple-design pass): **everything exits the way it entered** — sh
 
 Game-specific choreography (wheel decel, scratch shimmer) is documented per game in `docs/GAME_PLUGIN_GUIDE.md`; `prefers-reduced-motion` collapses all animation (see `animations.css`).
 
+### Sound (`@rafflex/sound`)
+
+Sound is the audible half of the tactile layer. Every cue is **synthesized live** via the Web Audio API — no audio files, no dependencies, one shared `AudioContext` behind a single master bus (mute/volume is one click-free ramp). The palette is declarative: a cue is a set of layered tone/noise envelopes + an optional shimmer tail in `packages/sound/src/recipes.ts`; add one there without touching the audio graph.
+
+| Group | Cues | Where |
+|---|---|---|
+| UI | `tap` `press` `release` `toggle` `hover` `nav` | `Button`/`IconButton` fire on `pointerdown` automatically |
+| Selection | `select` `deselect` | Token pick/clear (pitch climbs as a slip fills) |
+| Money & system | `coin` `notify` `success` `error` | Payout shower, confirmations, refusals |
+| Game motion | `whoosh` `tick` `countdown` `go` `reveal` `scratch` | Anticipation & reveals |
+| Outcomes | `nearMiss` `lose` `winSmall` `winBig` `jackpot` | Tiered by prize size; misses are neutral, not punishing |
+| Game texture | `ballDrop` `ballMatch` `hit` `comboBreak` | Per-game flavour |
+
+Rules: **cues are quiet and short** (soft envelopes, never a hard transient). `play(name, { transpose, gain })` shifts pitch (semitones) and level per call — choreography rides pitch up for anticipation (wheel `tick`s accelerating, countdown pips, ascending coins/picks) and relaxes it to settle. Losses use `nearMiss`/`lose`, never a buzzer. Sound respects a user preference persisted in `localStorage` (`rafflex.sound`) and is unlocked on the first gesture; the engine is a no-op during SSR, before any gesture, and when muted. Mount `<SoundProvider>` once at the app root; expose `<SoundToggle/>` in the shell and `<SoundControl/>` (toggle + volume) on settings. Games call `useSound().play(...)`. Audition & tune the palette at `/sound-lab` (dev-only). Reduced-motion collapses *visuals*; sound is governed by the mute toggle, independently.
+
 ## Primitives (`@rafflex/ui`)
 
 `Button` (primary/secondary/ghost/danger, `loading`, min-height 44px) · `IconButton` (requires `label`) · `Card` (`glow` for win states) · `Badge` (tone = gold/green/red/violet/cyan/neutral) · `CoinAmount` + `CoinIcon` (the ONLY way to render coin values) · `Loader` / `Skeleton` (the ONLY loading states) · `EmptyState` · `StatTile` · `Sheet`/`Dialog` (bottom sheet on mobile, centered ≥sm) · `Tabs` (pill chips, scrollable) · `Sparkline` · `toast()` + `<Toaster/>`.

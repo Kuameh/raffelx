@@ -111,6 +111,19 @@
   <tr><td><code>--rx-dur-fast / med / slow</code></td><td>150 / 260 / 450ms</td><td>Micro / standard / sheet+reveal</td></tr>
 </table>
 
+<h2>Sound <code>@rafflex/sound</code></h2>
+<p class="lead">The audible half of the tactile layer. Every cue is <b>synthesized live</b> via the Web Audio API — no audio files, no dependencies, one shared <code>AudioContext</code> behind a single master bus (mute/volume is one click-free ramp). Cues are declarative layered tone/noise envelopes + an optional shimmer tail in <code>packages/sound/src/recipes.ts</code>.</p>
+<table>
+  <tr><th>Group</th><th>Cues</th><th>Where</th></tr>
+  <tr><td>UI</td><td><code>tap press release toggle hover nav</code></td><td><code>Button</code>/<code>IconButton</code> fire on pointerdown automatically</td></tr>
+  <tr><td>Selection</td><td><code>select deselect</code></td><td>Token pick/clear — pitch climbs as a slip fills</td></tr>
+  <tr><td>Money &amp; system</td><td><code>coin notify success error</code></td><td>Payout shower, confirmations, refusals</td></tr>
+  <tr><td>Game motion</td><td><code>whoosh tick countdown go reveal scratch</code></td><td>Anticipation &amp; reveals</td></tr>
+  <tr><td>Outcomes</td><td><code>nearMiss lose winSmall winBig jackpot</code></td><td>Tiered by prize size; misses neutral, not punishing</td></tr>
+  <tr><td>Game texture</td><td><code>ballDrop ballMatch hit comboBreak</code></td><td>Per-game flavour</td></tr>
+</table>
+<p class="lead" style="margin-top:12px">Rules: cues are <b>quiet and short</b> (soft envelopes, never a hard transient). <code>play(name, { transpose, gain })</code> rides pitch/level per call — up for anticipation (accelerating wheel ticks, countdown pips, ascending coins), relaxed to settle. Preference persists in <code>localStorage</code> (<code>rafflex.sound</code>), unlocked on first gesture; no-op during SSR / before any gesture / when muted. Mount <code>&lt;SoundProvider&gt;</code> at the root, <code>&lt;SoundToggle/&gt;</code> in the shell, <code>&lt;SoundControl/&gt;</code> on settings; games call <code>useSound().play()</code>. Audition &amp; tune at <code>/sound-lab</code> (dev-only). Mute is independent of <code>prefers-reduced-motion</code>.</p>
+
 <h2>Layout rules</h2>
 <ul>
   <li>Mobile-first at 375px; touch targets ≥44px; inputs ≥16px font.</li>
