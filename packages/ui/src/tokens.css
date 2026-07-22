@@ -32,6 +32,28 @@
   --rx-danger-bg: rgba(228, 87, 79, 0.12);
   --rx-warning: #f5b841;
 
+  /* ---- Tactile material layer (skeuomorph v2) ----
+     One light source, top-down. Raised things bulge (top highlight, bottom
+     shade), recessed things sink (inner top shadow). */
+  --rx-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.16'/%3E%3C/svg%3E");
+  --rx-grad-surface: linear-gradient(180deg, #182036 0%, #141829 55%, #10141f 100%);
+  --rx-grad-raised: linear-gradient(180deg, #232a48 0%, #1c2138 60%, #171b2e 100%);
+  --rx-grad-gold: linear-gradient(180deg, #ffd873 0%, #f5b841 48%, #d99a1b 100%);
+  --rx-grad-felt: radial-gradient(120% 100% at 50% 0%, #23684a 0%, #1d5c3d 55%, #164a30 100%);
+  --rx-bevel-out:
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.35),
+    0 6px 14px -6px rgba(0, 0, 0, 0.55);
+  --rx-bevel-out-gold:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -2px 0 rgba(120, 78, 4, 0.65),
+    0 6px 14px -4px rgba(0, 0, 0, 0.5);
+  --rx-bevel-in:
+    inset 0 2px 6px rgba(0, 0, 0, 0.5),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+  --rx-letterpress: 0 1px 0 rgba(255, 255, 255, 0.12);
+  --rx-letterpress-on-gold: 0 1px 0 rgba(255, 234, 180, 0.6);
+
   /* Radius */
   --rx-radius-sm: 10px;
   --rx-radius-md: 16px;   /* cards */
@@ -45,6 +67,7 @@
 
   /* Motion */
   --rx-ease-out: cubic-bezier(0.22, 1, 0.36, 1);      /* entrances, reveals */
+  --rx-ease-in: cubic-bezier(0.64, 0, 0.78, 0);       /* exits — mirror of ease-out so paths reverse symmetrically */
   --rx-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);   /* moves */
   --rx-dur-fast: 150ms;
   --rx-dur-med: 260ms;

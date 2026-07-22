@@ -7,7 +7,10 @@ export interface ToastMsg {
   title: string;
   body?: string;
   tone?: 'success' | 'danger' | 'info';
+  leaving?: boolean;
 }
+
+const EXIT_MS = 200;
 
 type Listener = (toasts: ToastMsg[]) => void;
 let toasts: ToastMsg[] = [];
@@ -23,10 +26,16 @@ export function toast(title: string, opts: { body?: string; tone?: ToastMsg['ton
   const t: ToastMsg = { id: nextId++, title, body: opts.body, tone: opts.tone ?? 'info' };
   toasts = [...toasts, t];
   emit();
+  const duration = opts.duration ?? 4200;
+  // Exit the way it entered: flag `leaving` so the out animation plays, then remove.
+  setTimeout(() => {
+    toasts = toasts.map((x) => (x.id === t.id ? { ...x, leaving: true } : x));
+    emit();
+  }, duration - EXIT_MS);
   setTimeout(() => {
     toasts = toasts.filter((x) => x.id !== t.id);
     emit();
-  }, opts.duration ?? 4200);
+  }, duration);
 }
 
 const toneStyles = {
@@ -52,7 +61,9 @@ export function Toaster() {
           role="status"
           className={cx(
             'pointer-events-auto rounded-[var(--rx-radius-md)] bg-[var(--rx-surface-2)] border-l-4 px-4 py-3 shadow-[var(--rx-shadow-card)]',
-            'animate-[rx-toast-in_var(--rx-dur-med)_var(--rx-ease-out)]',
+            t.leaving
+              ? 'animate-[rx-toast-out_200ms_var(--rx-ease-in)_both]'
+              : 'animate-[rx-toast-in_var(--rx-dur-med)_var(--rx-ease-out)_both]',
             toneStyles[t.tone ?? 'info'],
           )}
         >

@@ -1,120 +1,290 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GamePlayProps } from '@rafflex/game-sdk';
-import { Button, Card, CoinAmount, cx } from '@rafflex/ui';
-import { SEGMENTS, SEG_ANGLE, SPIN_MS, SPIN_EASE } from './logic';
+import { Badge, Button, Card, CoinAmount, cx } from '@rafflex/ui';
+import { PRIZES, SEG_ANGLE, SPIN_MS, WINDUP_MS, SPIN_EASE, BIG_WIN_COINS, type PrizeKind } from './logic';
+import { PrizeArt } from './art';
+import { Confetti } from './confetti';
 
-export function Wheel({ session, outcome, onSettled, onExit }: GamePlayProps) {
-  const [phase, setPhase] = useState<'ready' | 'spinning' | 'done'>('ready');
+const R = 130;
+const C = 140; // svg center (viewBox 280)
+
+type Phase = 'ready' | 'winding' | 'spinning' | 'done';
+
+function prefersReduced() {
+  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+}
+
+function segmentTextColor(color: string) {
+  return color === '#3a3016' || color === '#4a2a16' ? '#ffd873' : '#f4f5f9';
+}
+
+export function Wheel({ session, outcome, onSettled, onExit, onReplay, replayPending, context, sessionSummary }: GamePlayProps) {
+  const segment = (outcome.detail?.segment as number) ?? 0;
+  const kind = (outcome.detail?.kind as PrizeKind) ?? 'miss';
+  const prize = PRIZES[segment]!;
+  const [phase, setPhase] = useState<Phase>('ready');
   const [rotation, setRotation] = useState(0);
   const settledRef = useRef(false);
-  const segment = (outcome.detail?.segment as number) ?? 0;
+  const reduced = prefersReduced();
 
-  const spin = () => {
-    if (phase !== 'ready') return;
-    // Land the winning segment's center under the top pointer after 5 full turns.
-    const target = 5 * 360 + (360 - (segment * SEG_ANGLE + SEG_ANGLE / 2));
-    setRotation(target);
-    setPhase('spinning');
-  };
+  // Land the winning segment's center under the top pointer after several turns.
+  const finalRotation = 6 * 360 + (360 - (segment * SEG_ANGLE + SEG_ANGLE / 2));
 
+  const startSpin = useCallback(() => {
+    setPhase((p) => (p === 'ready' ? 'winding' : p));
+  }, []);
+
+  // A replay (spins already happened this sitting) auto-launches — one-tap re-spins.
+  const isReplay = (sessionSummary?.spins ?? 0) > 0;
+  useEffect(() => {
+    if (isReplay && phase === 'ready') {
+      const id = setTimeout(startSpin, 240);
+      return () => clearTimeout(id);
+    }
+  }, [isReplay, phase, startSpin]);
+
+  // Wind-up (small counter-rotation) → spin. Reduced motion skips the drama.
+  useEffect(() => {
+    if (phase !== 'winding') return;
+    if (reduced) {
+      setRotation(finalRotation);
+      setPhase('spinning');
+      return;
+    }
+    setRotation(-10);
+    const id = setTimeout(() => {
+      setRotation(finalRotation);
+      setPhase('spinning');
+    }, WINDUP_MS);
+    return () => clearTimeout(id);
+  }, [phase, reduced, finalRotation]);
+
+  // Settle once the spin transition completes.
   useEffect(() => {
     if (phase !== 'spinning') return;
+    const dur = reduced ? 200 : SPIN_MS + 200;
     const id = setTimeout(() => {
       setPhase('done');
       if (!settledRef.current) {
         settledRef.current = true;
         onSettled(outcome);
       }
-    }, SPIN_MS + 150);
+    }, dur);
     return () => clearTimeout(id);
-  }, [phase, outcome, onSettled]);
+  }, [phase, reduced, onSettled, outcome]);
 
-  const r = 130;
-  const cxy = 140;
+  const spinning = phase === 'winding' || phase === 'spinning';
+  const jackpot = context?.jackpotCoins;
+  const streak = context?.streak ?? 0;
+  const freeReady = context?.freeSpinAvailable;
 
   return (
-    <div className="flex flex-col items-center gap-6 py-4">
+    <div className="flex flex-col items-center gap-5 py-2">
+      {/* status strip: session tally · streak · free spin */}
+      <div className="flex items-center gap-2 flex-wrap justify-center text-xs">
+        {sessionSummary && sessionSummary.spins > 0 && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--rx-bg)] shadow-[var(--rx-bevel-in)] px-3 py-1.5">
+            <span className="text-[var(--rx-text-faint)]">This session</span>
+            <CoinAmount value={sessionSummary.wonCoins} signed size={13} className="text-[var(--rx-gold)]" />
+            <span className="text-[var(--rx-text-faint)]">· {sessionSummary.spins} spins</span>
+          </span>
+        )}
+        {streak > 1 && <Badge tone="red">🔥 {streak}-day streak</Badge>}
+        {freeReady && phase === 'ready' && !isReplay && <Badge tone="green">Free spin ready</Badge>}
+      </div>
+
       <div className="relative">
-        {/* Pointer */}
-        <svg width="28" height="22" viewBox="0 0 28 22" className="absolute left-1/2 -translate-x-1/2 -top-1 z-10" aria-hidden>
-          <path d="M14 22 2 0h24L14 22Z" fill="var(--rx-gold)" stroke="var(--rx-gold-deep)" />
+        {/* pointer */}
+        <svg width="30" height="24" viewBox="0 0 30 24" className="absolute left-1/2 -translate-x-1/2 -top-2 z-20 drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]" aria-hidden>
+          <path d="M15 24 3 0h24L15 24Z" fill="var(--rx-gold)" stroke="var(--rx-gold-deep)" strokeWidth="1.5" />
         </svg>
+
         <div
           style={{
             transform: `rotate(${rotation}deg)`,
-            transition: phase === 'spinning' ? `transform ${SPIN_MS}ms ${SPIN_EASE}` : undefined,
-            willChange: phase === 'spinning' ? 'transform' : undefined,
+            transition:
+              phase === 'winding'
+                ? `transform ${WINDUP_MS}ms ease-in`
+                : phase === 'spinning'
+                  ? `transform ${reduced ? 200 : SPIN_MS}ms ${SPIN_EASE}`
+                  : undefined,
+            willChange: spinning ? 'transform' : undefined,
           }}
         >
-          <svg width="280" height="280" viewBox="0 0 280 280" role="img" aria-label="Prize wheel">
-            <circle cx={cxy} cy={cxy} r={r + 6} fill="var(--rx-surface-3)" stroke="var(--rx-gold-deep)" strokeWidth="3" />
-            {SEGMENTS.map((seg, i) => {
+          <svg width="288" height="288" viewBox="0 0 280 280" role="img" aria-label="Prize wheel">
+            <defs>
+              <radialGradient id="rx-wheel-gloss" cx="0.5" cy="0.3" r="0.75">
+                <stop offset="0" stopColor="#fff" stopOpacity="0.26" />
+                <stop offset="0.5" stopColor="#fff" stopOpacity="0.06" />
+                <stop offset="0.72" stopColor="#fff" stopOpacity="0" />
+                <stop offset="1" stopColor="#000" stopOpacity="0.28" />
+              </radialGradient>
+              <linearGradient id="rx-wheel-rim" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#ffd873" />
+                <stop offset="0.5" stopColor="#d99a1b" />
+                <stop offset="1" stopColor="#8f6208" />
+              </linearGradient>
+            </defs>
+            <circle cx={C} cy={C} r={R + 9} fill="var(--rx-surface-3)" stroke="url(#rx-wheel-rim)" strokeWidth="7" />
+
+            {PRIZES.map((p, i) => {
               const a0 = ((i * SEG_ANGLE - 90) * Math.PI) / 180;
               const a1 = (((i + 1) * SEG_ANGLE - 90) * Math.PI) / 180;
-              const mid = ((i + 0.5) * SEG_ANGLE - 90) * (Math.PI / 180);
-              const p0 = [cxy + r * Math.cos(a0), cxy + r * Math.sin(a0)];
-              const p1 = [cxy + r * Math.cos(a1), cxy + r * Math.sin(a1)];
-              const tx = cxy + r * 0.68 * Math.cos(mid);
-              const ty = cxy + r * 0.68 * Math.sin(mid);
+              const p0 = [C + R * Math.cos(a0), C + R * Math.sin(a0)];
+              const p1 = [C + R * Math.cos(a1), C + R * Math.sin(a1)];
+              const midDeg = (i + 0.5) * SEG_ANGLE;
               return (
-                <g key={i}>
-                  <path
-                    d={`M${cxy},${cxy} L${p0[0]},${p0[1]} A${r},${r} 0 0 1 ${p1[0]},${p1[1]} Z`}
-                    fill={seg.color}
-                    stroke="var(--rx-bg)"
-                    strokeWidth="2"
-                  />
-                  <text
-                    x={tx}
-                    y={ty}
-                    textAnchor="middle"
-                    dominantBaseline="middle"
-                    fontSize="16"
-                    fontWeight="800"
-                    fill={seg.color === '#F5B841' || seg.color === '#2EBD6B' || seg.color === '#3FC8E4' ? '#0B0E1A' : '#F4F5F9'}
-                    transform={`rotate(${(i + 0.5) * SEG_ANGLE}, ${tx}, ${ty})`}
-                  >
-                    {seg.label}
-                  </text>
+                <g key={p.id}>
+                  <path d={`M${C},${C} L${p0[0]},${p0[1]} A${R},${R} 0 0 1 ${p1[0]},${p1[1]} Z`} fill={p.color} stroke="var(--rx-bg)" strokeWidth="1.5" />
+                  {/* art + short label radiating outward */}
+                  <g transform={`rotate(${midDeg} ${C} ${C})`}>
+                    <g transform={`translate(${C - 13} ${C - R + 12})`}>
+                      <svg width="26" height="26" viewBox="0 0 64 64" overflow="visible">
+                        <PrizeArt art={p.art} size={26} />
+                      </svg>
+                    </g>
+                    <text
+                      x={C}
+                      y={C - R + 52}
+                      textAnchor="middle"
+                      fontSize={p.short.length > 4 ? 9 : 11}
+                      fontWeight="800"
+                      fill={segmentTextColor(p.color)}
+                      fontFamily="Bricolage Grotesque, sans-serif"
+                    >
+                      {p.short}
+                    </text>
+                  </g>
                 </g>
               );
             })}
-            <circle cx={cxy} cy={cxy} r="26" fill="var(--rx-gold)" stroke="var(--rx-gold-deep)" strokeWidth="3" />
-            <text x={cxy} y={cxy + 5} textAnchor="middle" fontSize="13" fontWeight="800" fill="var(--rx-text-on-gold)">
-              RX
+
+            <circle cx={C} cy={C} r={R} fill="url(#rx-wheel-gloss)" pointerEvents="none" />
+            {/* rivets */}
+            {PRIZES.map((_, i) => {
+              const a = ((i * SEG_ANGLE - 90) * Math.PI) / 180;
+              return <circle key={i} cx={C + (R + 4) * Math.cos(a)} cy={C + (R + 4) * Math.sin(a)} r="3" fill="#ffd873" stroke="#8f6208" strokeWidth="1" />;
+            })}
+            {/* hub — shows the live jackpot */}
+            <circle cx={C} cy={C} r="34" fill="url(#rx-wheel-rim)" stroke="var(--rx-gold-deep)" strokeWidth="2" />
+            <circle cx={C} cy={C - 5} r="26" fill="rgba(255,255,255,0.16)" />
+            <text x={C} y={C - 4} textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--rx-text-on-gold)" letterSpacing="0.05em">
+              JACKPOT
+            </text>
+            <text x={C} y={C + 12} textAnchor="middle" fontSize="15" fontWeight="900" fill="var(--rx-text-on-gold)" fontFamily="Bricolage Grotesque, sans-serif">
+              {jackpot ? jackpot.toLocaleString() : '—'}
             </text>
           </svg>
         </div>
       </div>
 
-      {phase === 'done' ? (
-        <Card glow={outcome.won} className={cx('w-full max-w-sm p-5 text-center animate-[rx-sheet-up_var(--rx-dur-med)_var(--rx-ease-out)]')}>
-          <p className="text-2xl mb-1">{outcome.won ? '🎉' : '😐'}</p>
-          <p className="text-lg font-bold" style={{ fontFamily: 'var(--rx-font-display)' }}>
-            {outcome.won ? `You won — ${outcome.label}` : 'No win this time'}
-          </p>
-          {outcome.won && <CoinAmount value={outcome.prizeCoins} signed className="mt-1 text-[var(--rx-gold)]" size={18} />}
-          <div className="flex gap-2 mt-4">
-            <Button variant="secondary" full onClick={onExit}>
-              Back
-            </Button>
-            <Button full onClick={onExit}>
-              Spin again
-            </Button>
-          </div>
-          <a
-            href={`/games/${session.gameId}/verify?session=${session.id}`}
-            className="block mt-3 text-xs text-[var(--rx-text-faint)] underline underline-offset-2"
-          >
-            Verify fairness of this spin
-          </a>
-        </Card>
+      {phase !== 'done' ? (
+        <Button size="lg" onClick={startSpin} loading={spinning} className="min-w-[220px]">
+          {spinning ? 'Spinning…' : freeReady && !isReplay ? '🎁 FREE SPIN' : 'SPIN'}
+        </Button>
       ) : (
-        <Button size="lg" onClick={spin} loading={phase === 'spinning'} className="min-w-[200px]">
-          {phase === 'spinning' ? 'Spinning…' : 'SPIN'}
+        <ResultOverlay
+          prizeKind={kind}
+          outcome={outcome}
+          session={session}
+          onReplay={onReplay}
+          replayPending={replayPending}
+          onExit={onExit}
+          freeReady={freeReady}
+        />
+      )}
+    </div>
+  );
+}
+
+/* ---------- result: tiered celebration ---------- */
+function ResultOverlay({
+  prizeKind,
+  outcome,
+  session,
+  onReplay,
+  replayPending,
+  onExit,
+  freeReady,
+}: {
+  prizeKind: PrizeKind;
+  outcome: GamePlayProps['outcome'];
+  session: GamePlayProps['session'];
+  onReplay?: () => void;
+  replayPending?: boolean;
+  onExit: () => void;
+  freeReady?: boolean;
+}) {
+  const art = (outcome.detail?.art as string) ?? 'miss';
+  const won = outcome.won;
+  const big = prizeKind === 'physical' || prizeKind === 'cash' || prizeKind === 'jackpot' || (prizeKind === 'coins' && outcome.prizeCoins >= BIG_WIN_COINS);
+  const replayLabel = freeReady ? '🎁 Free spin' : 'Spin again';
+
+  const actions = (
+    <div className="flex gap-2 mt-4 w-full">
+      <Button variant="secondary" full onClick={onExit}>
+        Done
+      </Button>
+      {onReplay && (
+        <Button full loading={replayPending} onClick={onReplay}>
+          {replayLabel}
         </Button>
       )}
     </div>
+  );
+
+  const fairness = (
+    <a href={`/games/${session.gameId}/verify?session=${session.id}`} className="block mt-3 text-xs text-[var(--rx-text-faint)] underline underline-offset-2">
+      Verify fairness of this spin
+    </a>
+  );
+
+  // Big win → full-screen takeover with confetti.
+  if (big) {
+    return (
+      <div className="fixed inset-0 z-[70] flex items-center justify-center p-5 bg-[var(--rx-bg)]/80 backdrop-blur-md animate-[rx-fade_var(--rx-dur-med)_var(--rx-ease-out)]">
+        <Confetti />
+        <Card glow className="relative w-full max-w-sm p-6 text-center animate-[rx-sheet-up_var(--rx-dur-slow)_var(--rx-ease-out)]">
+          <p className="text-xs uppercase tracking-[0.2em] text-[var(--rx-gold)] font-bold">{prizeKind === 'jackpot' ? 'Jackpot!' : 'Big win!'}</p>
+          <div className="mx-auto my-3 w-28 h-28 flex items-center justify-center animate-[rx-prize-pop_500ms_var(--rx-ease-out)]">
+            <PrizeArt art={art} size={112} />
+          </div>
+          <p className="text-2xl font-extrabold" style={{ fontFamily: 'var(--rx-font-display)' }}>
+            You won {outcome.label}
+          </p>
+          {outcome.prizeCoins > 0 ? (
+            <CoinAmount value={outcome.prizeCoins} signed size={22} className="mt-2 text-[var(--rx-gold)] text-xl" />
+          ) : (
+            <p className="mt-2 text-sm text-[var(--rx-text-dim)]">
+              {prizeKind === 'physical' ? 'Prize claim created — we’ll arrange delivery.' : 'Cash payout claim created — track it in Payouts.'}
+              {outcome.detail?.valueGhs ? ` Worth ~GHS ${(outcome.detail.valueGhs as number).toLocaleString()}.` : ''}
+            </p>
+          )}
+          {actions}
+          {fairness}
+          <style>{`@keyframes rx-prize-pop { 0% { transform: scale(0.5) rotate(-8deg); opacity: 0; } 60% { transform: scale(1.12) rotate(3deg); } 100% { transform: scale(1) rotate(0); opacity: 1; } }`}</style>
+        </Card>
+      </div>
+    );
+  }
+
+  // Small win / miss → inline card.
+  return (
+    <Card glow={won} className="w-full max-w-sm p-5 text-center animate-[rx-sheet-up_var(--rx-dur-med)_var(--rx-ease-out)]">
+      <div className="mx-auto mb-1 w-16 h-16 flex items-center justify-center animate-[rx-pop_260ms_var(--rx-ease-out)]">
+        <PrizeArt art={art} size={64} />
+      </div>
+      <p className="text-lg font-bold" style={{ fontFamily: 'var(--rx-font-display)' }}>
+        {won ? `You won ${outcome.label}` : 'No win this time'}
+      </p>
+      {won ? (
+        <CoinAmount value={outcome.prizeCoins} signed size={18} className="mt-1 text-[var(--rx-gold)]" />
+      ) : (
+        <p className="text-sm text-[var(--rx-text-dim)] mt-1">The wheel was so close — go again.</p>
+      )}
+      {actions}
+      {fairness}
+    </Card>
   );
 }

@@ -3,9 +3,25 @@
 @import '../../../../packages/ui/src/animations.css';
 
 @source '../../../../packages';
+@source './';
+@source '../components';
+
+:root {
+  --rx-sidebar-w: 15rem;
+  --rx-sidebar-w-icon: 3.5rem;
+}
+
+/* Mobile off-canvas sidebar slide-in */
+@keyframes rx-drawer-in {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
 
 body {
-  background: var(--rx-bg);
+  background:
+    var(--rx-noise),
+    radial-gradient(120% 90% at 50% -10%, #1a2036 0%, var(--rx-bg) 55%, #070912 100%);
+  background-attachment: fixed;
   color: var(--rx-text);
   font-family: var(--rx-font-body);
 }

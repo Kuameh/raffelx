@@ -1,5 +1,5 @@
 import { GAME_REGISTRY, getGameDef } from '@rafflex/games-catalog';
-import type { GameOutcome, GameRuntimeMeta, GameSession, LeaderboardRow } from '@rafflex/game-sdk';
+import type { GameContext, GameOutcome, GameRuntimeMeta, GameSession, LeaderboardRow } from '@rafflex/game-sdk';
 import { ApiError } from './errors';
 import { randomSeed, seedCommitInput, seededRand, sha256Hex } from './fair';
 import type {
@@ -9,6 +9,7 @@ import type {
   LedgerEntry,
   NotificationKind,
   NotificationPrefs,
+  PrizeClaim,
   Referral,
   ResponsiblePlay,
   User,
@@ -17,9 +18,21 @@ import type {
   WithdrawalRequest,
 } from './types';
 
-const STORAGE_KEY = 'rafflex-mock-v1';
+const STORAGE_KEY = 'rafflex-mock-v2';
 const MIN_WITHDRAWAL_COINS = 50;
 const WITHDRAWAL_FEE_PCT = 0.02;
+
+/* --- Spin & Win engagement systems (only game wired for these today) --- */
+const SPIN_GAME_ID = 'spin-win';
+const FREE_SPIN_INTERVAL_MS = 24 * 3_600_000;
+const JACKPOT_SEED = 2_500; // starting pool
+const JACKPOT_CONTRIB = 4; // coins added to the pot per paid spin
+const JACKPOT_RESET = 1_000; // pot after someone wins it
+const STREAK_BONUS_MIN_DAYS = 3; // streak length that starts paying a win bonus
+
+function today(): string {
+  return new Date().toISOString().slice(0, 10);
+}
 
 interface GameRuntimeState {
   status: 'live' | 'paused' | 'coming-soon';
@@ -41,6 +54,12 @@ interface EngineState {
   winners: WinnerFeedItem[];
   gamesRuntime: Record<string, GameRuntimeState>;
   responsible: ResponsiblePlay;
+  claims: PrizeClaim[];
+  /* Spin & Win engagement state */
+  jackpotCoins: number;
+  spinStreak: number;
+  lastSpinDay: string | null;
+  lastFreeSpinAt: string | null;
   nextId: number;
 }
 
@@ -131,6 +150,11 @@ function seedState(): EngineState {
     winners,
     gamesRuntime,
     responsible: { weeklyDepositLimitGhs: null, selfExcludedUntil: null },
+    claims: [],
+    jackpotCoins: JACKPOT_SEED + Math.floor(Math.random() * 800),
+    spinStreak: 0,
+    lastSpinDay: null,
+    lastFreeSpinAt: null,
     nextId: 100,
   };
 }
@@ -349,6 +373,41 @@ export class MockEngine {
     return { ...def.meta, ...runtime };
   }
 
+  /** Is the daily free spin available right now? */
+  private freeSpinReady(): boolean {
+    const last = this.state.lastFreeSpinAt;
+    return !last || Date.now() - new Date(last).getTime() >= FREE_SPIN_INTERVAL_MS;
+  }
+
+  /** Engagement state a game's Showcase/Play consumes (jackpot, streak, free spin). */
+  async getGameState(gameId: string): Promise<GameContext> {
+    await this.latency();
+    if (gameId !== SPIN_GAME_ID) return {};
+    const ready = this.freeSpinReady();
+    const nextFreeSpinAt = ready || !this.state.lastFreeSpinAt ? null : new Date(new Date(this.state.lastFreeSpinAt).getTime() + FREE_SPIN_INTERVAL_MS).toISOString();
+    return {
+      jackpotCoins: this.state.jackpotCoins,
+      streak: this.state.spinStreak,
+      freeSpinAvailable: ready,
+      nextFreeSpinAt,
+    };
+  }
+
+  /** Advance the daily streak: consecutive calendar days spin the counter up; a gap resets it. */
+  private bumpStreak() {
+    const t = today();
+    if (this.state.lastSpinDay === t) return;
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+    this.state.spinStreak = this.state.lastSpinDay === yesterday ? this.state.spinStreak + 1 : 1;
+    this.state.lastSpinDay = t;
+  }
+
+  async listClaims(): Promise<PrizeClaim[]> {
+    await this.latency();
+    this.requireUser();
+    return this.state.claims;
+  }
+
   async enterGame(gameId: string, input?: Record<string, unknown>): Promise<GameSession> {
     await this.latency();
     const user = this.requireUser();
@@ -364,8 +423,10 @@ export class MockEngine {
         code: 'SELF_EXCLUDED',
       });
     }
-    const cost = def.meta.entryCost;
-    if (this.state.wallet.balance < cost) {
+    // Daily free spin (Spin & Win): first play in each 24h window is on the house.
+    const freeSpin = gameId === SPIN_GAME_ID && this.freeSpinReady();
+    const cost = freeSpin ? 0 : def.meta.entryCost;
+    if (!freeSpin && this.state.wallet.balance < cost) {
       throw new ApiError('Insufficient coins', {
         details: `${def.meta.name} costs ${cost} coins; you have ${this.state.wallet.balance}. Top up your wallet to play.`,
         code: 'INSUFFICIENT_FUNDS',
@@ -389,6 +450,8 @@ export class MockEngine {
         });
       }
       outcome = { ...decided, serverSeed, clientSeed, nonce };
+      // Jackpot slice: the prize is the live pool, snapshotted now so the reveal shows the real figure.
+      if (outcome.detail?.kind === 'jackpot') outcome.prizeCoins = this.state.jackpotCoins;
     } else {
       outcome = { won: false, prizeCoins: 0, label: 'Skill game — score decides', serverSeed, clientSeed, nonce };
     }
@@ -405,7 +468,16 @@ export class MockEngine {
     };
     this.state.sessions.unshift(session);
     runtime.playsToday += 1;
-    this.credit({ type: 'entry', coins: -cost, gameId, ref: session.id, note: `${def.meta.name} entry` });
+
+    if (freeSpin) {
+      this.state.lastFreeSpinAt = new Date().toISOString();
+      // Logged as a zero-value entry so the ledger still shows the play.
+      this.credit({ type: 'entry', coins: 0, gameId, ref: session.id, note: `${def.meta.name} — free daily spin` });
+    } else {
+      this.credit({ type: 'entry', coins: -cost, gameId, ref: session.id, note: `${def.meta.name} entry` });
+      if (gameId === SPIN_GAME_ID) this.state.jackpotCoins += JACKPOT_CONTRIB; // pot grows on paid spins
+    }
+    if (gameId === SPIN_GAME_ID) this.bumpStreak();
     this.save();
     return session;
   }
@@ -418,20 +490,60 @@ export class MockEngine {
     if (session.status === 'settled') return session; // idempotent
     session.status = 'settled';
     const def = getGameDef(session.gameId);
+    const gameName = def?.meta.name ?? session.gameId;
     const outcome = session.outcome!;
-    if (outcome.prizeCoins > 0) {
-      this.credit({ type: 'win', coins: outcome.prizeCoins, gameId: session.gameId, ref: session.id, note: `${def?.meta.name} — ${outcome.label}` });
-      this.notify('result', `You won on ${def?.meta.name}! 🎉`, `${outcome.label} — ${outcome.prizeCoins} coins credited.`);
-      if (this.state.user) {
-        this.state.winners.unshift({
-          id: this.id('w'),
-          name: this.state.user.name,
-          gameId: session.gameId,
-          gameName: def?.meta.name ?? session.gameId,
-          prizeCoins: outcome.prizeCoins,
-          at: new Date().toISOString(),
-        });
+    const kind = outcome.detail?.kind as string | undefined;
+    const user = this.state.user;
+
+    const pushWinner = (prizeCoins: number) => {
+      if (!user) return;
+      this.state.winners.unshift({
+        id: this.id('w'),
+        name: user.name,
+        gameId: session.gameId,
+        gameName,
+        prizeCoins,
+        at: new Date().toISOString(),
+      });
+    };
+
+    if (kind === 'physical' || kind === 'cash') {
+      // Non-coin prize → a fulfillment claim, not a wallet credit (integrates with Payouts/ops).
+      const claim: PrizeClaim = {
+        id: this.id('claim'),
+        userId: user?.id ?? 'u_demo',
+        gameId: session.gameId,
+        prizeId: (outcome.detail?.prizeId as string) ?? 'prize',
+        label: outcome.label,
+        kind,
+        valueGhs: outcome.detail?.valueGhs as number | undefined,
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+      };
+      this.state.claims.unshift(claim);
+      this.notify(
+        'result',
+        `You won ${outcome.label}! 🎉`,
+        kind === 'physical'
+          ? 'A prize claim was created — our team will reach out to arrange delivery.'
+          : 'A cash payout claim was created — track it under Payouts.',
+      );
+      pushWinner(0);
+    } else if (outcome.prizeCoins > 0) {
+      this.credit({ type: 'win', coins: outcome.prizeCoins, gameId: session.gameId, ref: session.id, note: `${gameName} — ${outcome.label}` });
+      // Streak reward: 2 coins per consecutive day (capped), once the streak is meaningful.
+      if (kind !== 'jackpot' && session.gameId === SPIN_GAME_ID && this.state.spinStreak >= STREAK_BONUS_MIN_DAYS) {
+        const bonus = Math.min(50, this.state.spinStreak * 2);
+        this.credit({ type: 'promo', coins: bonus, gameId: session.gameId, ref: session.id, note: `Day-${this.state.spinStreak} streak bonus` });
+        this.notify('promo', `🔥 ${this.state.spinStreak}-day streak`, `+${bonus} bonus coins for keeping your streak alive.`);
       }
+      if (kind === 'jackpot') {
+        this.notify('result', `🎰 JACKPOT! ${outcome.prizeCoins} coins`, 'You hit the progressive jackpot — the pool has reset.');
+        this.state.jackpotCoins = JACKPOT_RESET;
+      } else {
+        this.notify('result', `You won on ${gameName}! 🎉`, `${outcome.label} — ${outcome.prizeCoins} coins credited.`);
+      }
+      pushWinner(outcome.prizeCoins);
     }
     this.save();
     return session;

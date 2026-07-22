@@ -139,7 +139,7 @@ export function TapRace({ outcome, onSettled, submitScore, onExit }: GamePlayPro
               key={t.id}
               aria-label="Target"
               onPointerDown={() => hit(t.id)}
-              className="absolute size-14 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--rx-gold)] border-4 border-[var(--rx-gold-deep)] shadow-[var(--rx-shadow-glow-gold)] animate-[rx-target-in_180ms_var(--rx-ease-out)]"
+              className="rx-gloss absolute size-14 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--rx-gold)] border-4 border-[var(--rx-gold-deep)] shadow-[0_6px_12px_rgba(0,0,0,0.45),var(--rx-shadow-glow-gold)] animate-[rx-target-in_180ms_var(--rx-ease-out)] active:scale-90 transition-transform duration-[var(--rx-dur-fast)]"
               style={{ left: `${t.x}%`, top: `${t.y}%` }}
             >
               <span className="text-xl" aria-hidden>

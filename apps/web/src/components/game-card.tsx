@@ -9,10 +9,13 @@ export function GameCard({ game }: { game: GameRuntimeMeta }) {
   const comingSoon = game.status === 'coming-soon';
   return (
     <Link href={comingSoon ? '#' : `/games/${game.id}`} aria-disabled={comingSoon} className={comingSoon ? 'pointer-events-none' : ''}>
-      <Card className="p-4 h-full flex flex-col gap-3 transition-transform duration-[var(--rx-dur-fast)] hover:-translate-y-0.5 active:scale-[0.99]">
+      {/* A physical game tile: lifts toward you on hover, presses down on tap */}
+      <Card className="p-4 h-full flex flex-col gap-3 rx-pressable [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-0.5 active:translate-y-[2px] active:shadow-[var(--rx-bevel-in)]">
         <div
-          className="flex items-center justify-center h-24 rounded-[var(--rx-radius-sm)] text-5xl"
-          style={{ background: `color-mix(in srgb, ${game.themeColor} 14%, var(--rx-surface-2))` }}
+          className="flex items-center justify-center h-24 rounded-[var(--rx-radius-sm)] text-5xl shadow-[var(--rx-bevel-in)] [text-shadow:0_4px_8px_rgba(0,0,0,0.4)]"
+          style={{
+            background: `linear-gradient(180deg, color-mix(in srgb, ${game.themeColor} 8%, var(--rx-bg)) 0%, color-mix(in srgb, ${game.themeColor} 18%, var(--rx-surface-2)) 100%)`,
+          }}
           aria-hidden
         >
           {game.glyph}

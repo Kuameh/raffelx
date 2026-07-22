@@ -15,8 +15,80 @@
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
 }
+/* Exits mirror their entrances (spatial consistency: leave the way you came) */
+@keyframes rx-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes rx-sheet-down {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(24px); opacity: 0; }
+}
+@keyframes rx-toast-out {
+  from { transform: translateY(0) scale(1); opacity: 1; }
+  to { transform: translateY(-8px) scale(0.97); opacity: 0; }
+}
+/* Staggered rise for grids/rails on occasional pages */
+@keyframes rx-rise {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+/* Value-change pop for money moments */
+@keyframes rx-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.14); }
+  100% { transform: scale(1); }
+}
+/* A new-notification badge announcing its own arrival, not teleporting in */
+@keyframes rx-badge-in {
+  from { transform: scale(0.4); opacity: 0; }
+  60% { transform: scale(1.15); opacity: 1; }
+  to { transform: scale(1); opacity: 1; }
+}
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
+
+/* ---- Tactile utilities (skeuomorph v2) ---- */
+/* Grain: lay material texture over any surface without extra DOM. */
+.rx-grain { position: relative; }
+.rx-grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: var(--rx-noise);
+  pointer-events: none;
+  opacity: 0.5;
+}
+/* Letterpress: text stamped into the surface. */
+.rx-letterpress { text-shadow: var(--rx-letterpress); }
+/* Stitching: felt/leather panel seam. */
+.rx-stitch::before {
+  content: '';
+  position: absolute;
+  inset: 10px 9px;
+  border-radius: inherit;
+  border: 1px dashed rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+}
+/* Scoped press/select transition — replaces ad-hoc `transition-all`, which
+   watches every property (including ones that never change) on the app's
+   highest-frequency interactive elements. */
+.rx-pressable {
+  transition-property: transform, box-shadow, filter, color;
+  transition-duration: var(--rx-dur-fast);
+  transition-timing-function: var(--rx-ease-out);
+}
+/* Glossy ball/target: top-left specular highlight over any base color. */
+.rx-gloss {
+  background-image: radial-gradient(
+    circle at 32% 26%,
+    rgba(255, 255, 255, 0.5) 0%,
+    rgba(255, 255, 255, 0.14) 28%,
+    rgba(255, 255, 255, 0) 46%,
+    rgba(0, 0, 0, 0.28) 100%
+  );
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

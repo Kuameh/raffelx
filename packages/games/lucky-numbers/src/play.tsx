@@ -40,8 +40,8 @@ export function PickSlip({ onSubmit, submitting, onExit }: GameSetupProps) {
             className={cx(
               'flex items-center justify-center size-14 rounded-full border-2 text-lg font-bold tabular-nums',
               picks[i] !== undefined
-                ? 'bg-[var(--rx-gold)] text-[var(--rx-text-on-gold)] border-[var(--rx-gold-deep)]'
-                : 'border-dashed border-[var(--rx-border-strong)] text-[var(--rx-text-faint)]',
+                ? 'rx-gloss bg-[var(--rx-gold)] text-[var(--rx-text-on-gold)] border-[var(--rx-gold-deep)] shadow-[0_4px_10px_rgba(0,0,0,0.4)]'
+                : 'border-dashed border-[var(--rx-border-strong)] text-[var(--rx-text-faint)] shadow-[var(--rx-bevel-in)]',
             )}
             style={{ fontFamily: 'var(--rx-font-display)' }}
           >
@@ -62,10 +62,11 @@ export function PickSlip({ onSubmit, submitting, onExit }: GameSetupProps) {
               disabled={disabled}
               aria-pressed={selected}
               className={cx(
-                'min-h-[44px] rounded-[var(--rx-radius-sm)] text-sm font-semibold tabular-nums transition-colors duration-[var(--rx-dur-fast)]',
+                // Physical number keys: raised at rest, travel down when pressed
+                'min-h-[44px] rounded-[var(--rx-radius-sm)] text-sm font-semibold tabular-nums rx-pressable',
                 selected
-                  ? 'bg-[var(--rx-gold)] text-[var(--rx-text-on-gold)]'
-                  : 'bg-[var(--rx-surface-2)] text-[var(--rx-text-dim)] hover:text-[var(--rx-text)] disabled:opacity-35',
+                  ? 'rx-gloss bg-[var(--rx-gold)] text-[var(--rx-text-on-gold)] shadow-[var(--rx-bevel-in)]'
+                  : 'bg-[image:var(--rx-grad-raised)] text-[var(--rx-text-dim)] shadow-[var(--rx-bevel-out)] hover:text-[var(--rx-text)] active:translate-y-[1px] active:shadow-[var(--rx-bevel-in)] disabled:opacity-35',
               )}
             >
               {n}
@@ -121,7 +122,7 @@ export function Draw({ session, outcome, onSettled, onExit }: GamePlayProps) {
             <span
               key={n}
               className={cx(
-                'flex items-center justify-center size-11 rounded-full border-2 text-base font-bold tabular-nums',
+                'rx-gloss flex items-center justify-center size-11 rounded-full border-2 text-base font-bold tabular-nums shadow-[0_4px_8px_rgba(0,0,0,0.4)]',
                 matchedSet.has(n) && done
                   ? 'bg-[var(--rx-gold)] text-[var(--rx-text-on-gold)] border-[var(--rx-gold-deep)]'
                   : 'bg-[var(--rx-surface-2)] border-[var(--rx-border-strong)]',
@@ -140,9 +141,10 @@ export function Draw({ session, outcome, onSettled, onExit }: GamePlayProps) {
             <span
               key={n}
               className={cx(
-                'flex items-center justify-center size-16 rounded-full text-xl font-bold tabular-nums border-4',
+                // Drawn lotto balls: specular gloss + drop onto the felt
+                'rx-gloss flex items-center justify-center size-16 rounded-full text-xl font-bold tabular-nums border-4 shadow-[0_8px_16px_rgba(0,0,0,0.45)]',
                 matchedSet.has(n)
-                  ? 'bg-[var(--rx-gold)] text-[var(--rx-text-on-gold)] border-[var(--rx-gold-deep)] shadow-[var(--rx-shadow-glow-gold)]'
+                  ? 'bg-[var(--rx-gold)] text-[var(--rx-text-on-gold)] border-[var(--rx-gold-deep)] shadow-[0_8px_16px_rgba(0,0,0,0.45),var(--rx-shadow-glow-gold)]'
                   : 'bg-[var(--rx-surface-3)] border-[var(--rx-border-strong)]',
               )}
               style={{

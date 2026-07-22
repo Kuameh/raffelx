@@ -32,6 +32,8 @@ export const api = {
     leaderboard: (gameId: string) => getEngine().getLeaderboard(gameId),
     session: (sessionId: string) => getEngine().getSession(sessionId),
     verifyFairness: (sessionId: string) => getEngine().verifyFairness(sessionId),
+    state: (gameId: string) => getEngine().getGameState(gameId),
+    claims: () => getEngine().listClaims(),
   },
   referrals: {
     summary: () => getEngine().referralSummary(),

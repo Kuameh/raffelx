@@ -19,7 +19,14 @@ export function Tabs({
   className?: string;
 }) {
   return (
-    <div role="tablist" className={cx('flex gap-2 overflow-x-auto no-scrollbar -mx-1 px-1 py-1', className)}>
+    <div
+      role="tablist"
+      className={cx(
+        // Recessed tray the chips sit inside — like a physical segmented switch
+        'flex gap-1.5 overflow-x-auto no-scrollbar rounded-full bg-[var(--rx-bg)] shadow-[var(--rx-bevel-in)] p-1.5',
+        className,
+      )}
+    >
       {items.map((item) => {
         const active = item.value === value;
         return (
@@ -29,10 +36,10 @@ export function Tabs({
             aria-selected={active}
             onClick={() => onChange(item.value)}
             className={cx(
-              'shrink-0 rounded-full px-4 min-h-[38px] text-sm font-semibold transition-colors duration-[var(--rx-dur-fast)]',
+              'shrink-0 rounded-full px-4 min-h-[38px] text-sm font-semibold rx-pressable',
               active
-                ? 'bg-[var(--rx-gold)] text-[var(--rx-text-on-gold)]'
-                : 'bg-[var(--rx-surface-2)] text-[var(--rx-text-dim)] hover:text-[var(--rx-text)]',
+                ? 'bg-[image:var(--rx-grad-gold)] text-[var(--rx-text-on-gold)] shadow-[var(--rx-bevel-out-gold)] [text-shadow:var(--rx-letterpress-on-gold)]'
+                : 'text-[var(--rx-text-dim)] hover:text-[var(--rx-text)] active:translate-y-[1px]',
             )}
           >
             {item.label}

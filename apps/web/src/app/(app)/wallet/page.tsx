@@ -57,7 +57,10 @@ function WalletContent() {
           <>
             <p className="text-xs uppercase tracking-wide text-[var(--rx-text-faint)] font-semibold">Balance</p>
             <p className="text-4xl font-extrabold tabular-nums mt-1" style={{ fontFamily: 'var(--rx-font-display)' }}>
-              <CoinAmount value={wallet.data.balance} size={26} />
+              {/* key on balance: value changes re-run the pop, marking the money moment */}
+              <span key={wallet.data.balance} className="inline-block animate-[rx-pop_180ms_var(--rx-ease-out)]">
+                <CoinAmount value={wallet.data.balance} size={26} />
+              </span>
             </p>
             <p className="text-sm text-[var(--rx-text-dim)] mt-1">
               ≈ GHS {wallet.data.ghsEstimate.toFixed(2)} at GHS {wallet.data.rate.toFixed(3)}/coin
