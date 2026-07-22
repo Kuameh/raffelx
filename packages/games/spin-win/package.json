@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@rafflex/game-sdk": "workspace:*",
+    "@rafflex/sound": "workspace:*",
     "@rafflex/ui": "workspace:*"
   },
   "peerDependencies": {

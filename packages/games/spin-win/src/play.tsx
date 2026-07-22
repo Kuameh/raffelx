@@ -2,14 +2,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GamePlayProps } from '@rafflex/game-sdk';
 import { Badge, Button, Card, CoinAmount, cx } from '@rafflex/ui';
+import { useSound, scheduleSpinTicks } from '@rafflex/sound';
 import { PRIZES, SEG_ANGLE, SPIN_MS, WINDUP_MS, SPIN_EASE, BIG_WIN_COINS, type PrizeKind } from './logic';
 import { PrizeArt } from './art';
 import { Confetti } from './confetti';
 
 const R = 130;
 const C = 140; // svg center (viewBox 280)
+// Control points of SPIN_EASE ('cubic-bezier(0.16, 0.86, 0.22, 1)') — used to
+// time the peg ticks to the wheel's real, easing-driven velocity.
+const SPIN_EASE_POINTS: [number, number, number, number] = [0.16, 0.86, 0.22, 1];
 
 type Phase = 'ready' | 'winding' | 'spinning' | 'done';
+
+/** Neighbouring segments of the landed one — used to detect a "so close" near-miss. */
+function isNearMiss(segment: number): boolean {
+  const n = PRIZES.length;
+  const big = (k: PrizeKind) => k === 'jackpot' || k === 'physical' || k === 'cash';
+  return big(PRIZES[(segment + 1) % n]!.kind) || big(PRIZES[(segment - 1 + n) % n]!.kind);
+}
 
 function prefersReduced() {
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -27,13 +38,18 @@ export function Wheel({ session, outcome, onSettled, onExit, onReplay, replayPen
   const [rotation, setRotation] = useState(0);
   const settledRef = useRef(false);
   const reduced = prefersReduced();
+  const { play } = useSound();
 
   // Land the winning segment's center under the top pointer after several turns.
   const finalRotation = 6 * 360 + (360 - (segment * SEG_ANGLE + SEG_ANGLE / 2));
 
   const startSpin = useCallback(() => {
-    setPhase((p) => (p === 'ready' ? 'winding' : p));
-  }, []);
+    setPhase((p) => {
+      if (p !== 'ready') return p;
+      play('whoosh'); // the launch
+      return 'winding';
+    });
+  }, [play]);
 
   // A replay (spins already happened this sitting) auto-launches — one-tap re-spins.
   const isReplay = (sessionSummary?.spins ?? 0) > 0;
@@ -60,7 +76,19 @@ export function Wheel({ session, outcome, onSettled, onExit, onReplay, replayPen
     return () => clearTimeout(id);
   }, [phase, reduced, finalRotation]);
 
-  // Settle once the spin transition completes.
+  // Ride the peg ticks along the wheel's real velocity — the satisfying part.
+  useEffect(() => {
+    if (phase !== 'spinning' || reduced) return;
+    return scheduleSpinTicks({
+      play,
+      totalDegrees: finalRotation + 10, // from the -10 wind-up position
+      segmentDegrees: SEG_ANGLE,
+      durationMs: SPIN_MS,
+      ease: SPIN_EASE_POINTS,
+    });
+  }, [phase, reduced, play, finalRotation]);
+
+  // Settle once the spin transition completes — then play the tiered outcome.
   useEffect(() => {
     if (phase !== 'spinning') return;
     const dur = reduced ? 200 : SPIN_MS + 200;
@@ -68,11 +96,35 @@ export function Wheel({ session, outcome, onSettled, onExit, onReplay, replayPen
       setPhase('done');
       if (!settledRef.current) {
         settledRef.current = true;
+        celebrate();
         onSettled(outcome);
       }
     }, dur);
     return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, reduced, onSettled, outcome]);
+
+  // The emotional payoff, tiered by prize size (see recipes for the shapes).
+  const celebrate = useCallback(() => {
+    const big = kind === 'jackpot' || kind === 'physical' || kind === 'cash' || (kind === 'coins' && outcome.prizeCoins >= BIG_WIN_COINS);
+    if (kind === 'jackpot') {
+      play('jackpot');
+    } else if (!outcome.won) {
+      play(isNearMiss(segment) ? 'nearMiss' : 'lose');
+    } else if (big) {
+      play('winBig');
+    } else {
+      play('winSmall');
+    }
+    // Coin payout: a short ascending shower scaled (loosely) to the amount won.
+    if (outcome.prizeCoins > 0) {
+      const pings = Math.min(8, 3 + Math.floor(Math.log10(outcome.prizeCoins + 1) * 2));
+      const base = big ? 260 : 180;
+      for (let i = 0; i < pings; i++) {
+        setTimeout(() => play('coin', { transpose: i, gain: 0.7 }), base + i * 70);
+      }
+    }
+  }, [kind, outcome.won, outcome.prizeCoins, segment, play]);
 
   const spinning = phase === 'winding' || phase === 'spinning';
   const jackpot = context?.jackpotCoins;
