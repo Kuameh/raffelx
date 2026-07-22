@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GamePlayProps, GameSetupProps } from '@rafflex/game-sdk';
 import { Badge, Button, Card, CoinAmount, cx } from '@rafflex/ui';
+import { useSound } from '@rafflex/sound';
 import { ENTRY_COST, POOL_MAX, PICK_COUNT } from './logic';
 
 /* Motion (per motion-design): illustrative reveal — staggered ball entrances, ease-out. */
@@ -11,14 +12,27 @@ const RESULT_DELAY_MS = PICK_COUNT * BALL_STAGGER_MS + 700;
 /* ---------- Setup: the pick slip ---------- */
 export function PickSlip({ onSubmit, submitting, onExit }: GameSetupProps) {
   const [picks, setPicks] = useState<number[]>([]);
+  const { play } = useSound();
 
   const toggle = (n: number) =>
-    setPicks((p) => (p.includes(n) ? p.filter((x) => x !== n) : p.length < PICK_COUNT ? [...p, n] : p));
+    setPicks((p) => {
+      if (p.includes(n)) {
+        play('deselect');
+        return p.filter((x) => x !== n);
+      }
+      if (p.length < PICK_COUNT) {
+        play('select', { transpose: p.length * 2 }); // climbs as the slip fills
+        return [...p, n];
+      }
+      play('error');
+      return p;
+    });
 
   const luckyDip = () => {
     const set = new Set<number>();
     while (set.size < PICK_COUNT) set.add(1 + Math.floor(Math.random() * POOL_MAX));
     setPicks([...set]);
+    [...set].forEach((_, i) => setTimeout(() => play('select', { transpose: i * 2 }), i * 80));
   };
 
   return (
@@ -99,19 +113,38 @@ export function Draw({ session, outcome, onSettled, onExit }: GamePlayProps) {
   const matches = (outcome.detail?.matches as number) ?? 0;
   const [done, setDone] = useState(false);
   const settledRef = useRef(false);
-
-  useEffect(() => {
-    const id = setTimeout(() => {
-      setDone(true);
-      if (!settledRef.current) {
-        settledRef.current = true;
-        onSettled(outcome);
-      }
-    }, RESULT_DELAY_MS);
-    return () => clearTimeout(id);
-  }, [outcome, onSettled]);
+  const { play } = useSound();
 
   const matchedSet = useMemo(() => new Set(winning.filter((n) => picks.includes(n))), [winning, picks]);
+
+  // Choreograph each ball landing (pitched ascending), a bright ping on matches,
+  // then the tiered result once every ball is down.
+  useEffect(() => {
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    winning.forEach((n, i) => {
+      const landAt = i * BALL_STAGGER_MS + 400; // ~end of the 500ms ball-in
+      timers.push(setTimeout(() => play('ballDrop', { transpose: i * 2 }), landAt));
+      if (matchedSet.has(n)) timers.push(setTimeout(() => play('ballMatch', { transpose: i }), landAt + 160));
+    });
+    timers.push(
+      setTimeout(() => {
+        setDone(true);
+        if (!settledRef.current) {
+          settledRef.current = true;
+          if (outcome.won) {
+            play(outcome.prizeCoins >= 300 ? 'winBig' : 'winSmall');
+            const pings = Math.min(6, 3 + Math.floor(Math.log10(outcome.prizeCoins + 1)));
+            for (let k = 0; k < pings; k++) timers.push(setTimeout(() => play('coin', { transpose: k, gain: 0.7 }), 120 + k * 70));
+          } else {
+            play('lose');
+          }
+          onSettled(outcome);
+        }
+      }, RESULT_DELAY_MS),
+    );
+    return () => timers.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [outcome, onSettled]);
 
   return (
     <div className="flex flex-col items-center gap-6 py-4">
