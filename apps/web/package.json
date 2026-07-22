@@ -12,6 +12,7 @@
     "@rafflex/api-client": "workspace:*",
     "@rafflex/game-sdk": "workspace:*",
     "@rafflex/games-catalog": "workspace:*",
+    "@rafflex/sound": "workspace:*",
     "@rafflex/ui": "workspace:*",
     "@tanstack/react-query": "^5.80.0",
     "next": "^15.3.3",
